@@ -136,6 +136,13 @@ describe('slides and illustrations', () => {
 });
 
 describe('the command', () => {
+	it('draws every slide type from its own flags, checked', () => {
+		for (const args of [['cover', '--title', 'A title', '--body', 'A note', '--note2', 'Another', '--badge', 'New'], ['section', '--number', '01', '--title', 'A section'], ['statement', '--headline', 'One line', '--foot-right', 'A line'], ['bullets', '--headline', 'Points', '--items', 'One | Two | Three'], ['stat', '--stat', '42%', '--title', 'of them', '--body', 'A note'], ['quote', '--quote', 'We ship every day', '--attribution', 'Head of engineering, Acme'], ['image', '--title', 'Look'], ['end', '--url', 'acme.example', '--tagline', 'A line']]) {
+			const r = run(['deck', ...args, '--format', 'svg,pdf', '--out', `deck-${args[0]}`]);
+			expect(r.status, `${args.join(' ')}\n${r.stderr}`).toBe(0);
+		}
+	});
+
 	it('leaves the file as it was when a request is off brand', () => {
 		expect(run(['design', 'new', 'globe', '--size', 'x-banner', '--headline', 'Agents, at work', '-o', 'b']).status).toBe(0);
 		const before = readFileSync(join(tmp, 'b.design.json'), 'utf8');

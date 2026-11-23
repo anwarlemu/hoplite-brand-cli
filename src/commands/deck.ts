@@ -75,6 +75,9 @@ function pageOf(d: Design, pictures: Pictures): PdfPage {
 	return toRgb(s);
 }
 
+/** A slide's copy, as it was passed. */
+const copyOf = (d: Design) => Object.fromEntries(Object.entries(d.copy).filter(([, v]) => v.trim()));
+
 async function runDeck(positional: string | undefined, o: Opts) {
 	const cwd = process.cwd();
 	if (o.list) {
@@ -123,7 +126,7 @@ async function runDeck(positional: string | undefined, o: Opts) {
 			const design = slideDesign({ ...s, seed: num('seed', s.seed, 1, 1_000_000_000, { integer: true }), sample: o.sample === true || s.sample === true, type: id });
 			const pictures = { picture: await picture(base, s.image) };
 			const r = drawFormats(design, pictures, formats.filter((f) => f !== 'pdf'), scale);
-			checkPlain(`slide-${id}`, design, r.layers, {}, r.files.png);
+			checkPlain(`slide-${id}`, design, r.layers, copyOf(design), r.files.png);
 			drawn.push({ id, r, page: formats.includes('pdf') ? pageOf(design, pictures) : undefined });
 		} catch (err) {
 			throw new Error(`Slide ${i + 1} (${id}): ${(err as Error).message}`);
