@@ -60,28 +60,31 @@ const logoClear = (h: number) => logoDoc().clear * h;
 const OPTIONAL_LOGO: Layout[] = ['horizon', 'banner'];
 const CENTERED: Layout[] = ['horizon', 'logo', 'partner'];
 const FOOTLINE: Layout[] = ['horizon', 'logo', 'partner'];
-const CORNERS: Anchor[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+const CORNERS: Anchor[] = ['bottom-right', 'top-right', 'top-left', 'bottom-left'];
 
 /** Every layer a layout can draw and what each can do (the manifest and `design` read this). */
-export function layersOf(layout: Layout, blocks: string[], picture: boolean): { id: string; can: Can }[] {
+export function layersOf(layout: Layout, blocks: string[], picture: boolean, lead = 'headline'): { id: string; can: Can }[] {
 	const out: { id: string; can: Can }[] = [];
 	out.push({ id: 'logo', can: logoCan(layout) });
-	for (const id of blocks) out.push({ id, can: textCan(layout, id) });
-	if (!['logo', 'plain'].includes(layout) || layout === 'logo') if (layout !== 'plain') out.push({ id: layout === 'loader' ? 'loader' : 'art', can: artCan(layout) });
+	for (const id of blocks) out.push({ id, can: textCan(layout, id, lead) });
+	if (layout !== 'plain') out.push({ id: layout === 'loader' ? 'loader' : 'art', can: artCan(layout) });
 	if (picture && layout !== 'plain') out.push({ id: 'picture', can: { move: true, scale: [0.5, 1.2], hide: false } });
 	if (!FOOTLINE.includes(layout)) out.push({ id: 'rules', can: { hide: true } });
 	return out;
 }
 const logoCan = (layout: Layout): Can => (layout === 'logo' ? { move: true, scale: [0.5, 1.3], anchors: ['top', 'top-left', 'top-right'] } : layout === 'partner' ? { move: true, scale: [0.6, 1.5] } : layout === 'horizon' ? { move: true, scale: [0.8, 2], anchors: ['top', 'top-left', 'top-right'], hide: true } : { move: true, scale: [0.8, 2], anchors: CORNERS, hide: true });
-const stackAnchors = (layout: Layout): Anchor[] => (layout === 'globe' || layout === 'loader' || layout === 'plain' ? ['top-left', 'top', 'top-right'] : layout === 'cube' || layout === 'banner' ? ['top-left', 'left', 'bottom-left', 'top-right', 'right', 'bottom-right'] : ['top', 'top-left', 'top-right']);
+const stackAnchors = (layout: Layout): Anchor[] => (layout === 'globe' || layout === 'loader' || layout === 'plain' ? ['top-left', 'top', 'top-right'] : layout === 'cube' ? ['top-left', 'left', 'bottom-left', 'top-right', 'right', 'bottom-right'] : layout === 'banner' ? ['right', 'left', 'top-left', 'bottom-left', 'top-right', 'bottom-right'] : ['top', 'top-left', 'top-right']);
 const LEADS = ['headline', 'quote', 'stat'];
-const textCan = (layout: Layout, id: string): Can => {
-	if (id.startsWith('foot-') || id === 'number' || id === 'loader-label' || id === 'progress') return { move: true, hide: id !== 'foot-left' || true, scale: [1, 1.6] };
-	if (LEADS.includes(id)) return { move: true, scale: [0.5, 2], align: true, anchors: stackAnchors(layout), hide: id !== 'headline' ? false : true };
-	if (id === 'partner-name') return {};
-	return { move: true, scale: [0.6, 2], align: id !== 'badge', hide: true };
+const textCan = (layout: Layout, id: string, lead: string): Can => {
+	if (id === 'loader-label') return { move: true, hide: true };
+	if (id === 'partner-name' || id === 'progress') return {};
+	if (id.startsWith('foot-') || id === 'number') return { move: true, hide: true, scale: [1, 1.6] };
+	if (LEADS.includes(id)) return { move: true, scale: [0.5, 2], align: true, ...(id === lead ? { anchors: stackAnchors(layout) } : {}), hide: id === 'headline' };
+	return { move: true, scale: [id.startsWith('item-') ? 0.7 : 1, 2], align: id !== 'badge', hide: true };
 };
-const artCan = (layout: Layout): Can => (layout === 'loader' ? { move: true, scale: [0.7, 1.5] } : layout === 'cube' || layout === 'banner' ? { move: true, scale: [0.5, 1.15], anchors: ['left', 'right'], hide: true } : { move: true, scale: [0.5, 1.5], hide: true });
+const artCan = (layout: Layout): Can => (layout === 'loader' ? { move: true, scale: [0.7, 1.5] } : layout === 'cube' || layout === 'banner' ? { move: true, scale: [0.5, 1.15], anchors: layout === 'cube' ? ['right', 'left'] : ['left', 'right'], hide: true } : { move: true, scale: [0.5, 1.5], hide: true });
+
+const KNOWN = /^(logo|art|loader|picture|rules|badge|headline|body|note2|number|foot-left|foot-right|loader-label|progress|partner-name|partner|stat|quote|attribution|item-[1-6])$/;
 
 class TooLong extends Error {}
 
@@ -91,12 +94,20 @@ export function compose(d: Design, pics: Pictures = {}): Plan {
 	const edits = Object.fromEntries(Object.entries(d.edits ?? {}).filter(([, e]) => Object.keys(e).length));
 	if (!Object.keys(edits).length) return base.plan;
 	// A header and a horizon hold the lockup only where it is asked for (anchored).
-	const optional = (id: string) => id === 'logo' && !base.plan.logo && OPTIONAL_LOGO.includes(d.layout) && !!edits.logo?.anchor;
-	if (edits.logo && !base.plan.logo && OPTIONAL_LOGO.includes(d.layout) && !edits.logo.anchor) throw new Error(`The ${d.template} template draws no lockup of its own; anchor one first (logo.anchor: ${logoCan(d.layout).anchors!.join(', ')}).`);
-	for (const id of Object.keys(edits)) if (!optional(id) && !base.plan.layers.some((l) => l.id === id)) throw new Error(`This design draws no "${id}" layer. Its layers: ${base.plan.layers.map((l) => l.id).join(', ')}.`);
-	for (const [id, e] of Object.entries(edits)) checkEdit(base.plan.layers.find((l) => l.id === id) ?? { id, can: logoCan(d.layout) }, e);
+	const optional = (id: string) => id === 'logo' && !base.plan.logo && OPTIONAL_LOGO.includes(d.layout) && (!!edits.logo?.anchor || edits.logo?.hidden === false);
+	if (edits.logo && !base.plan.logo && OPTIONAL_LOGO.includes(d.layout) && !edits.logo.anchor && edits.logo.hidden === undefined) throw new Error(`The ${d.template} template draws no lockup of its own; show one first (logo.hidden=false, or logo.anchor: ${logoCan(d.layout).anchors!.join(', ')}).`);
+	// An edit to a layer this copy does not draw (a note that was taken out) waits for it; a name no design has is a slip.
+	for (const id of Object.keys(edits)) if (!optional(id) && !base.plan.layers.some((l) => l.id === id)) {
+		if (!KNOWN.test(id)) throw new Error(`This design draws no "${id}" layer. Its layers: ${base.plan.layers.map((l) => l.id).join(', ')}.`);
+		delete edits[id];
+	}
+	if (!Object.keys(edits).length) return base.plan;
+	for (const [id, e] of Object.entries(edits)) checkEdit({ id, can: canOf(d.layout, d.lead, base.plan.layers.find((l) => l.id === id) ?? { id, kind: 'logo', can: {} }) }, e);
 	return settle({ ...d, edits }, pics, base.base).plan;
 }
+
+/** What a layer may be changed by in its layout, before the copy narrows it. */
+const canOf = (layout: Layout, lead: string, l: Pick<DrawnLayer, 'id' | 'kind' | 'can'>): Can => (l.id === 'logo' ? logoCan(layout) : l.kind === 'text' ? textCan(layout, l.id, lead) : l.can);
 
 function checkEdit(l: Pick<DrawnLayer, 'id' | 'can'>, e: LayerEdit) {
 	if ((e.dx || e.dy) && !l.can.move) throw new Error(`The ${l.id} layer does not move.`);
@@ -140,7 +151,7 @@ function settle(d: Design, pics: Pictures, base?: Base): { plan: Plan; base: Bas
 		}
 		throw new TooLong(`The ${b.id} is too long for ${where}: ${words.join(' ').length} characters, and about ${words.slice(0, lo).join(' ').length} fit with the rest. Shorten it${texts.length > 1 ? `, drop ${texts.filter((x) => x !== b).map((x) => x.id).join(' or ')}` : ''}, or use a larger size.`);
 	}
-	for (const b of [...texts].reverse()) if (texts.length > 1 && search({ ...d, blocks: d.blocks.filter((x) => x !== b) }, pics, base)) throw new TooLong(`There is too much copy for ${where}: without the ${b.id} the rest fits. Drop it or use a larger size.`);
+	for (const b of [...texts].reverse()) if (texts.length > 1 && search({ ...d, blocks: d.blocks.filter((x) => x !== b) }, pics, base)) throw new TooLong(`The copy is too long for ${where}: without the ${b.id} the rest fits. Drop it, shorten it or use a larger size.`);
 	const widest = texts.flatMap((b) => plain(b.text).split(' ').map((w) => ({ w, b }))).reduce((a, x) => (x.w.length * x.b.min > a.w.length * a.b.min ? x : a));
 	throw new TooLong(`The ${widest.b.id} does not fit ${where}${widest.w.length > 14 ? `: "${widest.w}" is wider than its column at the smallest readable size` : ` with the rest (${texts.map((b) => b.id).join(', ')})`}. Shorten it or use a larger size.`);
 }
@@ -200,7 +211,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 	const partnerOn = d.layout === 'partner';
 	let lockH = 0;
 	const le = E('logo');
-	const logoOn = d.logo && !le.hidden && (!OPTIONAL_LOGO.includes(d.layout) || !!le.anchor);
+	const logoOn = d.logo && !le.hidden && (!OPTIONAL_LOGO.includes(d.layout) || !!le.anchor || le.hidden === false);
 	if (d.layout === 'logo') {
 		const lw = mark ? S.w * 0.86 : (portrait ? 0.62 : 0.4) * S.w;
 		lockH = Math.min(lw / (mark ? markRatio() : logoRatio()), S.h * (mark ? 1 : banner ? 0.3 : 0.26));
@@ -275,7 +286,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		const cl = logoClear(lockH);
 		let x: number;
 		let y: number;
-		const a = le.anchor;
+		const a = le.anchor ?? (d.layout === 'horizon' ? 'top' : undefined);
 		if (mark) [x, y] = [W / 2 - w / 2, H / 2 - lockH / 2];
 		else if (centerLogo) {
 			const top = S.y + Math.max(cl, S.h * (d.layout === 'logo' ? 0.3 : portrait ? 0.14 : banner ? 0.04 : 0.14) - (d.layout === 'logo' ? lockH / 2 : 0));
@@ -307,7 +318,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		for (const [i, b] of list.entries()) {
 			const e = E(b.id);
 			const size = base && e.scale !== undefined && e.scale !== 1 && base.sizes[b.id] ? base.sizes[b.id]! * e.scale : Math.max(b.min, b.pref * t.s);
-			if (size < b.min - 0.5 && base) throw new TooLong(`${b.id}.scale ${e.scale} takes it to ${Math.round(size)}px, under its smallest readable size here (${Math.round(b.min)}px). The smallest scale is ${Math.ceil((b.min / base.sizes[b.id]!) * 100) / 100}.`);
+			if (size < b.min - 0.5 && base) throw new TooLong(`${b.id}.scale ${e.scale} cannot fit: it would be ${Math.round(size)}px, under its smallest readable size here (${Math.round(b.min)}px). The smallest scale is ${Math.ceil((b.min / base.sizes[b.id]!) * 100) / 100}.`);
 			sizes[b.id] = size;
 			if (i) cy += b.gap * (b.gap > small ? Math.max(0.6, t.s) : 1);
 			const style: TextStyle =
@@ -444,7 +455,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				const rr = Math.min(rightOf(region), cx + half);
 				if (rr > l) ink.push({ x: l, y, w: rr - l, h: show / n });
 			}
-			layers.push({ id: 'art', kind: 'art', box: { x: cx - R, y: top, w: R * 2, h: R * 2 }, ink, fades: true, can: artCan(d.layout) });
+			layers.push({ id: 'art', kind: 'art', box: { x: cx - R, y: top, w: R * 2, h: R * 2 }, ink, bleeds: true, fades: true, can: artCan(d.layout) });
 		};
 		return true;
 	};
@@ -516,7 +527,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 					if (!s) return null;
 					// The second note ends at the right edge, as the tool sets it.
 					const item = s.items[0]!;
-					const shift = i && notes.length > 1 ? x1 - (item.x + Math.max(item.w, item.l.width)) : he.anchor === 'top-right' ? x1 - rightOf(item.box) : he.anchor === 'top' ? (x0 + x1) / 2 - (item.box.x + item.box.w / 2) : 0;
+					const shift = i && notes.length > 1 ? x1 + (E(n.id).dx ?? 0) * W - (item.x + Math.max(item.w, item.l.width)) : he.anchor === 'top-right' ? x1 - rightOf(item.box) : he.anchor === 'top' ? (x0 + x1) / 2 - (item.box.x + item.box.w / 2) : 0;
 					stack.items.push({ ...item, x: item.x + shift, box: { ...item.box, x: item.box.x + shift } });
 				}
 			}
@@ -675,10 +686,11 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		const ink: Rect[] = [{ x: left ?? 0, y: footY - lw / 2, w: W - (left ?? 0), h: lw }];
 		if (top !== undefined) ink.push({ x: 0, y: top - lw / 2, w: W, h: lw });
 		if (left !== undefined) ink.push({ x: left - lw / 2, y: 0, w: lw, h: H });
-		layers.push({ id: 'rules', kind: 'art', box: { x: 0, y: 0, w: W, h: H }, ink, bleeds: true, can: { hide: true } });
+		// The lines run off the picture by design; the box is the frame they close.
+		layers.push({ id: 'rules', kind: 'art', box: { x: left ?? 0, y: top ?? 0, w: W - (left ?? 0), h: footY - (top ?? 0) }, ink, bleeds: true, can: { hide: true } });
 	}
 	const push = (id: string, l: Laid, x: number, y: number, w: number, raw: string, box: Rect, slot: string, extra: { own?: boolean } = {}) => {
-		layers.push({ id, kind: 'text', box, ink: lineBoxes(l, x, y, w), text: { asked: raw.replace(/\s+/g, ' ').trim(), drawn: drawnText(l, raw), size: l.size, color: l.style.color!, ground: [C.bg], ...(d.samples?.includes(slot) ? { sample: true } : {}), ...extra }, can: textCanFor(d.layout, id, l.size, d.blocks.find((b) => b.id === id)?.min) });
+		layers.push({ id, kind: 'text', box, ink: lineBoxes(l, x, y, w), text: { asked: raw.replace(/\s+/g, ' ').trim(), drawn: drawnText(l, raw), size: l.size, color: l.style.color!, ground: [C.bg], ...(d.samples?.includes(slot) ? { sample: true } : {}), ...extra }, can: textCanFor(d.layout, id, d.lead, l.size, d.blocks.find((b) => b.id === id)?.min) });
 	};
 	if (stack)
 		for (const i of stack.items) {
@@ -753,8 +765,8 @@ function drawnText(l: Laid, raw: string): string {
 	return got === plain(raw) || (l.style.caps && got === plain(raw).toUpperCase()) ? raw.replace(/\s+/g, ' ').trim() : got;
 }
 
-const textCanFor = (layout: Layout, id: string, size: number, min?: number): Can => {
-	const can = textCan(layout, id);
+const textCanFor = (layout: Layout, id: string, lead: string, size: number, min?: number): Can => {
+	const can = textCan(layout, id, lead);
 	if (!can.scale) return can;
 	return { ...can, scale: [min ? Math.min(1, Math.ceil((min / size) * 100) / 100) : can.scale[0], can.scale[1]] };
 };

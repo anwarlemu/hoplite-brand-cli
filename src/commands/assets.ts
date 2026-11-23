@@ -1,6 +1,7 @@
 import type { Command } from 'commander';
 import { unknown } from '../assets/io.js';
 import { deckCommand } from './deck.js';
+import { designCommand } from './design.js';
 import { imageCommand } from './image.js';
 import { manifestCommand } from './manifest.js';
 import { merchCommand } from './merch.js';
@@ -8,11 +9,12 @@ import { videoCommand } from './video.js';
 import { registerIllustrate } from './illustrate.js';
 import { registerFigma } from './figma.js';
 
-// The asset commands: image (share images and social posts), video, deck, merch, illustrate and figma, and manifest
+// The asset commands: image (share images and social posts), design (revise one until it is right), video, deck, merch, illustrate and figma, and manifest
 // (describe), the one document that lists them all for agents.
 
 export function assets(program: Command) {
 	imageCommand(program);
+	designCommand(program);
 	deckCommand(program);
 	videoCommand(program);
 	merchCommand(program);

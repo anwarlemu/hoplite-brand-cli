@@ -33,11 +33,13 @@ export function deckCatalog() {
 	};
 }
 
+const leadOf = (t: SlideType) => (t === 'stat' || t === 'quote' ? t : 'headline');
+
 /** The layers a slide type can draw. */
 export function slideLayers(id: SlideType) {
 	const s = deckDoc().slides[id];
 	const ids = s.slots.flatMap((k) => (k === 'items' ? Array.from({ length: 6 }, (_, i) => `item-${i + 1}`) : k === 'url' ? ['foot-left'] : k === 'tagline' ? ['foot-right'] : [k]));
-	return layersOf(s.layout, ids, id === 'image');
+	return layersOf(s.layout, ids, id === 'image', leadOf(id));
 }
 
 const RESERVED = ['type', 'theme', 'seed', 'picture', 'image', 'sample', 'edits'];
@@ -110,7 +112,7 @@ export function slideDesign(slide: Slide): Design {
 		copy: c,
 		samples: samples.flatMap((s) => (s === 'url' ? ['foot-left'] : s === 'tagline' ? ['foot-right'] : [s])),
 		blocks,
-		lead: type === 'stat' ? 'stat' : type === 'quote' ? 'quote' : 'headline',
+		lead: leadOf(type),
 		numberAt: 'stack',
 		logo: true,
 		rules: true,

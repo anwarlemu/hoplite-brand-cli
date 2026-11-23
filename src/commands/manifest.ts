@@ -6,6 +6,7 @@ import { videoCatalog } from '../assets/video.js';
 import { lockupNames, logoDoc } from '../assets/logo.js';
 import { brand, cli } from '../lib/brand.js';
 import { illustrateNames } from './illustrate.js';
+import { designEntry } from './design.js';
 import { emit } from '../lib/output.js';
 import { helpRow } from '../lib/help-row.js';
 import { loadIndex } from '../library/registry.js';
@@ -51,6 +52,7 @@ export async function manifest(program: Command) {
 		validation: 'Every command checks its inputs against this document. An unknown command, flag, template, size, theme, slide type, video, item, variant or subject exits 1 and names the closest match and what is allowed. The CLI does not substitute a nearby value.',
 		commands,
 		commonFlags: ['cwd', 'json', 'help'],
+		design: designEntry(),
 		assets: {
 			image: imageCatalog(),
 			deck: deckCatalog(),
@@ -58,7 +60,7 @@ export async function manifest(program: Command) {
 			merch: merchCatalog(),
 			illustrate: illustrateNames(),
 			lockups: lockupNames().map((id) => ({ id, ...logoDoc().lockups[id] })),
-			logoRules: 'The brand defines no clear space or minimum size; every asset keeps the lockup inside its safe area. Only brand/assets/logo.json draws the logo.',
+			logoRules: `${logoDoc().rules} Only brand/assets/logo.json draws the logo.`,
 			module: 'The renderer is importable from the package: dist/assets/index.js (the brand drawings, text layout, logo, PNG, SVG and PDF output).',
 		},
 		rules: ['brand/illustration.md', 'brand/principles.md', 'brand/assets/image.json notes'],

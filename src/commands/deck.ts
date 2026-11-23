@@ -9,6 +9,7 @@ import { display, num, pick, write, type OutFile } from '../assets/io.js';
 import type { Design } from '../assets/og.js';
 import { imagesToPdf, type PdfPage } from '../assets/pdf.js';
 import { readPicture } from '../assets/picture.js';
+import { checkPlain } from '../design/plain.js';
 import { cli } from '../lib/brand.js';
 import { emit } from '../lib/output.js';
 import { formatsFrom } from './image.js';
@@ -121,7 +122,9 @@ async function runDeck(positional: string | undefined, o: Opts) {
 		try {
 			const design = slideDesign({ ...s, seed: num('seed', s.seed, 1, 1_000_000_000, { integer: true }), sample: o.sample === true || s.sample === true, type: id });
 			const pictures = { picture: await picture(base, s.image) };
-			drawn.push({ id, r: drawFormats(design, pictures, formats.filter((f) => f !== 'pdf'), scale), page: formats.includes('pdf') ? pageOf(design, pictures) : undefined });
+			const r = drawFormats(design, pictures, formats.filter((f) => f !== 'pdf'), scale);
+			checkPlain(`slide-${id}`, design, r.layers, {}, r.files.png);
+			drawn.push({ id, r, page: formats.includes('pdf') ? pageOf(design, pictures) : undefined });
 		} catch (err) {
 			throw new Error(`Slide ${i + 1} (${id}): ${(err as Error).message}`);
 		}

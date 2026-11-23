@@ -6,6 +6,7 @@ import { run } from './commands/run.js';
 import { guide } from './commands/guide.js';
 import { workflow } from './commands/workflow.js';
 import { assets } from './commands/assets.js';
+import { designRun } from './commands/design.js';
 import { approve, check, done, look, skip, tokensCommand } from './commands/small.js';
 import { type HookResult, cursorPreToolUse, cursorStop, preToolUse, sessionStart, stop, userPromptSubmit } from './hooks/handlers.js';
 import { readHookInput } from './hooks/payload.js';
@@ -71,7 +72,8 @@ program
 workflow(program);
 assets(program);
 
-program.parseAsync().catch((error: Error) => {
+if (process.argv[2] === 'design') process.exitCode = await designRun(process.argv.slice(3), process.cwd());
+else program.parseAsync().catch((error: Error) => {
 	if (program.opts().json || process.argv.includes('--json')) process.stdout.write(`${JSON.stringify({ ok: false, error: error.message })}\n`);
 	else process.stderr.write(`${error.message}\n`);
 	process.exit(1);

@@ -126,7 +126,9 @@ export function drawItem(ctx: Ctx, item: MerchItem, req: MerchRequest = {}) {
 			// The rules run through the bleed.
 			drawRules(ctx, u, b.w, b.h, { top: inset, left: inset, bottom: b.h - Math.min(b.w, b.h) * 0.14 }, c.grid);
 			ctx.restore();
-			layers.push({ id: 'rules', kind: 'art', box: all, ink: [], bleeds: true, can: {} });
+			const lw = 1.1 * u;
+			const foot = b.y + b.h - Math.min(b.w, b.h) * 0.14;
+			layers.push({ id: 'rules', kind: 'art', box: b, ink: [{ x: b.x, y: b.y + inset - lw / 2, w: b.w, h: lw }, { x: b.x + inset, y: foot - lw / 2, w: b.w - inset, h: lw }, { x: b.x + inset - lw / 2, y: b.y, w: lw, h: b.h }], bleeds: true, can: {} });
 		} else if (l.type === 'art') {
 			const b = px(l);
 			if (l.picture && req.picture) {

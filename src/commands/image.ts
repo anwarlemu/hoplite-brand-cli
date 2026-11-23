@@ -5,6 +5,7 @@ import { COPY, copyKey, designOf, drawFormats, FORMATS, imageCatalog, pictureAt,
 import { display, num, pick, write, type OutFile } from '../assets/io.js';
 import { frameOf, imageDoc, TEMPLATES, type Design, type Template } from '../assets/og.js';
 import { readPicture } from '../assets/picture.js';
+import { checkPlain } from '../design/plain.js';
 import { cli } from '../lib/brand.js';
 import { color, emit } from '../lib/output.js';
 
@@ -189,13 +190,19 @@ async function runImage(positional: string | undefined, o: Opts) {
 	// Every design is made and laid out before anything is written, so a failure leaves nothing half done.
 	const drawn = jobs.map((job) => {
 		const d = designOf({ template: job.template, size: job.size, width, height, set: o.all ? settingsForAll(job.template, set) : set, partner: !!pictures.partner });
-		return { d, r: drawFormats(d, pictures, formats, scale) };
+		return checked(d, drawFormats(d, pictures, formats, scale), !!pictures.partner);
 	});
 	const files: OutFile[] = [];
 	for (const { d, r } of drawn) files.push(...writeDesign(d, r, single ? single.replace(EXT, '') : join(dir, baseName(d)), cwd, scale));
 	report(o, files);
 }
 
+/** What was drawn, once it passes the rules a design keeps. */
+function checked(d: Design, r: ReturnType<typeof drawFormats>, partner: boolean) {
+	const copy = Object.fromEntries(Object.entries(d.copy).filter(([k, v]) => v.trim() && !(partner && k === 'partner-name') && !(d.size === 'avatar')));
+	checkPlain(partner ? 'partner-logo' : d.template, d, r.layers, copy, r.files.png);
+	return { d, r };
+}
 /** With --all, each template gets the copy it has a place for. */
 function settingsForAll(template: string, set: Settings): Settings {
 	const slots = imageDoc().templates[template as Template].slots;
@@ -251,7 +258,7 @@ async function runCarousel(positional: string | undefined, o: Opts, path: string
 		try {
 			const pictures = await picturesFrom(s, dirname(abs), dirname(abs));
 			const d = designOf({ template, size, width: num('width', s.width, 160, 4000, { integer: true }), height: num('height', s.height, 160, 4000, { integer: true }), set, partner: !!pictures.partner });
-			drawn.push({ d, r: drawFormats(d, pictures, formats, scale) });
+			drawn.push(checked(d, drawFormats(d, pictures, formats, scale), !!pictures.partner));
 		} catch (err) {
 			throw new Error(`${where}: ${(err as Error).message}`);
 		}

@@ -76,7 +76,7 @@ export function designOf(req: ImageRequest): Design {
 			}
 		}
 	}
-	if (size === 'avatar') for (const k of Object.keys(copy)) if (copy[k]?.trim() && !samples.includes(k)) throw new Error(`A profile picture holds the mark alone: --${k} has no place on it.`);
+	if (size === 'avatar') for (const k of Object.keys(copy)) if (copy[k]?.trim() && !samples.includes(k)) throw new Error(`A profile picture holds the mark alone: there is no room for --${k}.`);
 	for (const r of t.required) if (!copy[r]?.trim() && !(r === 'partner-name' && req.partner)) throw new Error(`The ${template} template needs --${r}${r === 'partner-name' ? ' (or --partner, a logo file)' : ''}. --sample fills in sample copy.`);
 	const place: Placing = {};
 	for (const k of ['textX', 'textY', 'textWidth'] as const) if (set[k] !== undefined) place[k] = set[k];
