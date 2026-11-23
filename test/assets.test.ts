@@ -7,8 +7,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { renderSlide, slideTypes } from '../src/assets/deck.js';
 import { designOf, imageSizes, renderDesign } from '../src/assets/image.js';
 import { merchItems, renderItem, PX_PER_IN } from '../src/assets/merch.js';
-import { designFor, drawDesign, imageDoc, TEMPLATES, frameOf } from '../src/assets/og.js';
-import { brandFonts, pixelsOf, surface, tokenColor } from '../src/assets/canvas.js';
+import { imageDoc, TEMPLATES, frameOf } from '../src/assets/og.js';
+import { safeOf } from '../src/assets/compose.js';
+import { pixelsOf, surface, tokenColor } from '../src/assets/canvas.js';
 import { bezier, drawVideoFrame, videoStill, videoTemplates } from '../src/assets/video.js';
 import { buildIllustration, illustrateData } from '../src/illustrate/build.js';
 import { figmaTokens, figmaTokenScripts } from '../src/figma/tokens.js';
@@ -33,26 +34,28 @@ describe('image', () => {
 
 	it('draws every template at every size the same twice (same seed, same bytes)', () => {
 		for (const t of TEMPLATES) {
-			const a = renderDesign(designOf({ template: t, size: 'square', set: { seed: 11 } }));
-			const b = renderDesign(designOf({ template: t, size: 'square', set: { seed: 11 } }));
+			const a = renderDesign(designOf({ template: t, size: 'square', set: { seed: 11, ...(t === 'partner' ? { 'partner-name': 'Acme' } : {}) } }));
+			const b = renderDesign(designOf({ template: t, size: 'square', set: { seed: 11, ...(t === 'partner' ? { 'partner-name': 'Acme' } : {}) } }));
 			expect(sha(a.png!)).toBe(sha(b.png!));
-			const c = renderDesign(designOf({ template: t, size: 'square', set: { seed: 12 } }));
+			const c = renderDesign(designOf({ template: t, size: 'square', set: { seed: 12, ...(t === 'partner' ? { 'partner-name': 'Acme' } : {}) } }));
 			if (['globe', 'cube', 'horizon', 'banner', 'logo', 'partner'].includes(t)) expect(sha(c.png!)).not.toBe(sha(a.png!));
 		}
 	});
 
-	it('keeps the lockup, words and notes inside the frame at every size', () => {
+	it('keeps the lockup and the words inside the safe area at every size', () => {
 		for (const t of TEMPLATES)
 			for (const s of imageSizes()) {
-				const d = designOf({ template: t, size: s.id });
-				const f = frameOf(d);
-				const sf = surface(f.w, f.h, { scale: 0.25 });
-				const drawn = drawDesign(sf.ctx, d, brandFonts());
-				for (const r of [drawn.logo, drawn.text, ...drawn.notes].filter((r): r is NonNullable<typeof r> => !!r && r.w > 0)) {
-					expect(r.x, `${t} ${s.id}`).toBeGreaterThanOrEqual(-0.5);
-					expect(r.y, `${t} ${s.id}`).toBeGreaterThanOrEqual(-0.5);
-					expect(r.x + r.w, `${t} ${s.id}`).toBeLessThanOrEqual(f.w + 0.5);
-					expect(r.y + r.h, `${t} ${s.id}`).toBeLessThanOrEqual(f.h + 0.5);
+				if (s.only && !s.only.includes(t)) continue;
+				const d = designOf({ template: t, size: s.id, set: { ...(t === 'logo' ? {} : { headline: 'Everything your agents need to search, buy and reply in one place' }), ...(t === 'partner' ? { 'partner-name': 'Acme' } : {}) } });
+				const { area, avoid } = safeOf(d);
+				for (const l of renderDesign(d, {}, { png: false, svg: true }).layers.filter((l) => l.kind === 'text' || l.kind === 'logo')) {
+					const r = l.box;
+					const at = `${t} ${s.id} ${l.id}`;
+					expect(r.x, at).toBeGreaterThanOrEqual(area.x - 1);
+					expect(r.y, at).toBeGreaterThanOrEqual(area.y - 1);
+					expect(r.x + r.w, at).toBeLessThanOrEqual(area.x + area.w + 1);
+					expect(r.y + r.h, at).toBeLessThanOrEqual(area.y + area.h + 1);
+					for (const a of avoid) expect(r.x < a.x + a.w && r.x + r.w > a.x && r.y < a.y + a.h && r.y + r.h > a.y, `${at} under the profile picture`).toBe(false);
 				}
 			}
 	});
@@ -74,7 +77,7 @@ describe('image', () => {
 	});
 
 	it('writes PNG and SVG through the command', () => {
-		const r = run(['image', 'horizon', '--size', 'social', '--out', 'img', '--json']);
+		const r = run(['image', 'horizon', '--headline', 'Agents, at work.', '--size', 'social', '--out', 'img', '--json']);
 		expect(r.status).toBe(0);
 		const files = JSON.parse(r.stdout).files as { path: string }[];
 		expect(files).toHaveLength(14);
@@ -84,16 +87,16 @@ describe('image', () => {
 
 describe('deck, merch, video', () => {
 	it('draws every slide type deterministically', () => {
-		for (const t of slideTypes()) expect(sha(renderSlide({ type: t }).png!)).toBe(sha(renderSlide({ type: t }).png!));
+		for (const t of slideTypes()) expect(sha(renderSlide({ type: t, sample: true }).png!)).toBe(sha(renderSlide({ type: t, sample: true }).png!));
 		expect(slideTypes()).toEqual(expect.arrayContaining(['cover', 'section', 'statement', 'bullets', 'stat', 'quote', 'image', 'end']));
 	});
 
 	it('rejects a slot a slide does not take', () => {
-		expect(() => renderSlide({ type: 'cover', stat: '9' })).toThrow(/does not take "stat"/);
+		expect(() => renderSlide({ type: 'cover', title: 'A title', stat: '9' })).toThrow(/does not take "stat"/);
 	});
 
 	it('writes PNGs and one PDF from a deck file', () => {
-		const r = run(['deck', 'bullets', '--out', 'deck', '--json']);
+		const r = run(['deck', 'bullets', '--sample', '--out', 'deck', '--json']);
 		expect(r.status).toBe(0);
 		const pdf = readFileSync(join(tmp, 'deck', 'deck.pdf'));
 		expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
@@ -180,6 +183,5 @@ describe('manifest', () => {
 		expect(helpRow('x'.repeat(60), 'what', 20)).toContain('\n');
 		const help = execFileSync('node', [bin, 'manifest'], { cwd: tmp, encoding: 'utf8' });
 		for (const line of help.split('\n')) if (/^ {2}\S/.test(line)) expect(line).not.toMatch(/^ {2}\S{14,}\S/);
-		void designFor;
 	});
 });

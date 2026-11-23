@@ -110,12 +110,12 @@ export function hexPill(ctx: Ctx, x: number, y: number, w: number, h: number) {
 
 const overlaps = (x: number, y: number, pad: number, avoid: Rect[]) => avoid.some((r) => x > r.x - pad && x < r.x + r.w + pad && y > r.y - pad && y < r.y + r.h + pad);
 
-export type GlobeOpts = { cx: number; cy: number; r: number; tilt: number; seed: number; nodes: number; nodeSize: number; ring: boolean; pole: boolean };
+export type GlobeOpts = { cx: number; cy: number; r: number; tilt: number; seed: number; nodes: number; nodeSize: number; ring: boolean; pole: boolean; fade?: () => void };
 type Circle = { pts: (t: number) => V3; style: LineStyle; alpha: number };
 
 /** A globe: its outline twice (dotted, then dashed just inside), meridians and a parallel or two, a great circle tipped
  * across it, all in the three kinds of line; nodes on whichever circles face us. */
-export function drawGlobe(ctx: Ctx, o: GlobeOpts, u: number, W: number, H: number, line: string, node: string, hole: string, avoid: Rect[], motion: Motion = {}) {
+export function drawGlobe(ctx: Ctx, o: GlobeOpts, u: number, bounds: Rect, line: string, node: string, hole: string, avoid: Rect[], motion: Motion = {}) {
 	const rnd = mulberry(o.seed);
 	const e = (o.tilt * Math.PI) / 180;
 	const ce = Math.cos(e);
@@ -185,6 +185,8 @@ export function drawGlobe(ctx: Ctx, o: GlobeOpts, u: number, W: number, H: numbe
 	ctx.setLineDash([]);
 	ctx.lineDashOffset = 0;
 	ctx.globalAlpha = 1;
+	// A dome's lines fade into the ground at its foot; its nodes sit whole on what is left of them.
+	o.fade?.();
 	const s = (o.nodeSize * u) / o.r;
 	const placed: [number, number][] = [];
 	const room = o.nodeSize * u * 5;
@@ -196,7 +198,7 @@ export function drawGlobe(ctx: Ctx, o: GlobeOpts, u: number, W: number, H: numbe
 	};
 	if (o.pole) {
 		const v = view([0, 0, 1]);
-		if (v.depth > 0) {
+		if (v.depth > 0 && v.y < bounds.y + bounds.h - o.nodeSize * u * 1.5) {
 			lay([0, 0, 1], [1, 0, 0], 1.45);
 			placed.push([v.x, v.y]);
 		}
@@ -209,7 +211,7 @@ export function drawGlobe(ctx: Ctx, o: GlobeOpts, u: number, W: number, H: numbe
 		const v = view(p);
 		if (v.depth < 0.22) continue;
 		const pad = o.nodeSize * u * 2;
-		if (v.x < pad || v.x > W - pad || v.y < pad || v.y > H - pad) continue;
+		if (v.x < bounds.x + pad || v.x > bounds.x + bounds.w - pad || v.y < bounds.y + pad || v.y > bounds.y + bounds.h - pad) continue;
 		if (overlaps(v.x, v.y, pad * 1.5, avoid)) continue;
 		if (placed.some(([x, y]) => Math.hypot(x - v.x, y - v.y) < room)) continue;
 		const q = c.pts(t + 0.001);
@@ -223,7 +225,7 @@ export type CubeOpts = { x: number; y: number; size: number; seed: number; nodes
 
 /** A wireframe cube cut into cells: a dotted ghost of it a little larger, its near edges dashed, its cells' lines solid
  * or dotted across the three faces we see, its hidden edges dotted; nodes on the cells' lines, lying in their faces. */
-export function drawCube(ctx: Ctx, o: CubeOpts, u: number, W: number, H: number, line: string, node: string, hole: string, avoid: Rect[], motion: Motion = {}) {
+export function drawCube(ctx: Ctx, o: CubeOpts, u: number, bounds: Rect, line: string, node: string, hole: string, avoid: Rect[], motion: Motion = {}) {
 	const rnd = mulberry(o.seed);
 	const c30 = Math.cos(Math.PI / 6);
 	const s30 = 0.5;
@@ -282,7 +284,7 @@ export function drawCube(ctx: Ctx, o: CubeOpts, u: number, W: number, H: number,
 		const p: V3 = add(l.a, mul(add(l.b, mul(l.a, -1)), t));
 		const [px, py] = to(p);
 		const pad = o.nodeSize * u * 2;
-		if (px < pad || px > W - pad || py < pad || py > H - pad) continue;
+		if (px < bounds.x + pad || px > bounds.x + bounds.w - pad || py < bounds.y + pad || py > bounds.y + bounds.h - pad) continue;
 		if (overlaps(px, py, pad * 1.5, avoid)) continue;
 		if (placed.some(([x, y]) => Math.hypot(x - px, y - py) < room)) continue;
 		const along = norm(add(l.b, mul(l.a, -1)));
@@ -293,27 +295,12 @@ export function drawCube(ctx: Ctx, o: CubeOpts, u: number, W: number, H: number,
 	ctx.restore();
 }
 
-/** The loader: the label spaced out at the left and the share at the right in the mono, a line in the mark color from a
- * tick to the node, the rest dashed to a tick at the end. */
-export function drawLoader(ctx: Ctx, x: number, y: number, w: number, progress: number, label: string, mono: string, ink: string, red: string, hole: string, motion: Motion = {}): Rect {
+/** The loader's bar: a line in the mark color from a tick to the node, the rest dashed to a tick at the end. `fs` is the
+ * type size the bar is drawn beside. Returns its box. */
+export function drawBar(ctx: Ctx, x: number, by: number, w: number, progress: number, fs: number, ink: string, red: string, hole: string, motion: Motion = {}): Rect {
 	const p = Math.max(0, Math.min(100, progress)) / 100;
-	const fs = Math.max(10, w * 0.034);
 	ctx.save();
-	ctx.fillStyle = ink;
-	ctx.globalAlpha = 0.9;
-	ctx.font = `400 ${fs}px ${mono}`;
-	ctx.letterSpacing = `${fs * 0.55}px`;
-	ctx.textBaseline = 'alphabetic';
-	ctx.textAlign = 'left';
-	ctx.fillText(label.toUpperCase(), x, y);
-	ctx.letterSpacing = `${fs * 0.08}px`;
-	ctx.textAlign = 'right';
-	ctx.fillText(`${Math.round(p * 100)}%`, x + w, y);
-	ctx.textAlign = 'left';
-	ctx.letterSpacing = '0px';
-	ctx.globalAlpha = 1;
-	const by = y + fs * 3.2;
-	const lw = Math.max(1, w * 0.0028);
+	const lw = Math.max(1, fs * 0.083);
 	const tick = fs * 1.15;
 	const r = fs * 0.95;
 	const nx = x + r + (w - 2 * r) * p;
@@ -321,21 +308,49 @@ export function drawLoader(ctx: Ctx, x: number, y: number, w: number, progress: 
 	ctx.fillRect(x, by - tick / 2, lw, tick);
 	ctx.fillRect(x + w - lw, by - tick / 2, lw, tick);
 	ctx.fillRect(x, by - lw / 2, nx - x, lw);
-	ctx.strokeStyle = ink;
-	ctx.globalAlpha = 0.85;
-	ctx.lineWidth = lw * 0.8;
-	ctx.setLineDash([w * 0.012, w * 0.009]);
-	ctx.lineDashOffset = -(motion.march ?? 0) * w * 0.021;
-	ctx.beginPath();
-	ctx.moveTo(nx + r * 1.4, by);
-	ctx.lineTo(x + w - lw * 3, by);
-	ctx.stroke();
+	if (nx + r * 1.4 < x + w - lw * 3) {
+		ctx.strokeStyle = ink;
+		ctx.globalAlpha = 0.85;
+		ctx.lineWidth = lw * 0.8;
+		ctx.setLineDash([fs * 0.353, fs * 0.265]);
+		ctx.lineDashOffset = -(motion.march ?? 0) * fs * 0.618;
+		ctx.beginPath();
+		ctx.moveTo(nx + r * 1.4, by);
+		ctx.lineTo(x + w - lw * 3, by);
+		ctx.stroke();
+	}
 	ctx.setLineDash([]);
 	ctx.lineDashOffset = 0;
 	ctx.globalAlpha = 1;
 	drawNode(ctx, nx, by, r, red, hole, motion.turn ?? 0);
 	ctx.restore();
-	return { x, y: y - fs, w, h: by + tick / 2 - (y - fs) };
+	return { x, y: by - r, w, h: r * 2 };
+}
+
+/** The loader: the label spaced out at the left and the share at the right in the mono (each only when there is one), the
+ * bar under them. */
+export function drawLoader(ctx: Ctx, x: number, y: number, w: number, progress: number, label: string, percent: string, mono: string, ink: string, red: string, hole: string, motion: Motion = {}): Rect {
+	const fs = Math.max(10, w * 0.034);
+	ctx.save();
+	ctx.fillStyle = ink;
+	ctx.globalAlpha = 0.9;
+	ctx.font = `400 ${fs}px ${mono}`;
+	ctx.textBaseline = 'alphabetic';
+	if (label) {
+		ctx.letterSpacing = `${fs * 0.55}px`;
+		ctx.textAlign = 'left';
+		ctx.fillText(label.toUpperCase(), x, y);
+	}
+	if (percent) {
+		ctx.letterSpacing = `${fs * 0.08}px`;
+		ctx.textAlign = 'right';
+		ctx.fillText(percent, x + w, y);
+	}
+	ctx.textAlign = 'left';
+	ctx.letterSpacing = '0px';
+	ctx.restore();
+	drawBar(ctx, x, y + fs * 3.2, w, progress, fs, ink, red, hole, motion);
+	return { x, y: y - fs, w, h: fs * 4.8 };
 }
 
 let grainTile: { canvas: ReturnType<typeof scratch>['canvas']; dark: boolean } | undefined;
@@ -370,8 +385,8 @@ export function drawGrain(ctx: Ctx, amount: number, dark: boolean, scale = 1) {
 	void scale;
 }
 
-/** The frame's dashed rules: across the top and the foot, down the left. */
-export function drawRules(ctx: Ctx, u: number, W: number, H: number, inset: number, foot: number, sides: { top: boolean; bottom: boolean; left: boolean }, color: string, march = 0) {
+/** The frame's dashed rules: across at `top` and `bottom`, down at `left` (each only where it is given). */
+export function drawRules(ctx: Ctx, u: number, W: number, H: number, at: { top?: number; bottom?: number; left?: number }, color: string, march = 0) {
 	ctx.save();
 	ctx.strokeStyle = color;
 	ctx.globalAlpha = 0.75;
@@ -379,69 +394,20 @@ export function drawRules(ctx: Ctx, u: number, W: number, H: number, inset: numb
 	ctx.setLineDash([9 * u, 7 * u]);
 	ctx.lineDashOffset = -march * 16 * u;
 	ctx.beginPath();
-	if (sides.top) {
-		ctx.moveTo(0, inset);
-		ctx.lineTo(W, inset);
+	if (at.top !== undefined) {
+		ctx.moveTo(0, at.top);
+		ctx.lineTo(W, at.top);
 	}
-	if (sides.bottom) {
-		ctx.moveTo(sides.left ? inset : 0, H - foot);
-		ctx.lineTo(W, H - foot);
+	if (at.bottom !== undefined) {
+		ctx.moveTo(at.left ?? 0, at.bottom);
+		ctx.lineTo(W, at.bottom);
 	}
-	if (sides.left) {
-		ctx.moveTo(inset, 0);
-		ctx.lineTo(inset, H);
+	if (at.left !== undefined) {
+		ctx.moveTo(at.left, 0);
+		ctx.lineTo(at.left, H);
 	}
 	ctx.stroke();
 	ctx.restore();
-}
-
-/** A note in small mono capitals, set justified: every line but the last spread to the full measure. Returns its box. */
-export function drawNote(ctx: Ctx, text: string, x: number, y: number, w: number, size: number, mono: string, color: string, justify = true, dry = false): Rect {
-	const t = text.trim();
-	if (!t) return { x, y, w: 0, h: 0 };
-	ctx.save();
-	ctx.font = `400 ${size}px ${mono}`;
-	ctx.letterSpacing = `${size * 0.08}px`;
-	ctx.fillStyle = color;
-	ctx.textBaseline = 'alphabetic';
-	ctx.textAlign = 'left';
-	const lh = size * 1.62;
-	const space = ctx.measureText(' ').width;
-	let row = 0;
-	for (const para of t.toUpperCase().split('\n')) {
-		const words = para.split(/\s+/).filter(Boolean);
-		const lines: string[][] = [];
-		let cur: string[] = [];
-		let cw = 0;
-		for (const wd of words) {
-			const ww = ctx.measureText(wd).width;
-			if (cur.length && cw + space + ww > w) {
-				lines.push(cur);
-				cur = [wd];
-				cw = ww;
-			} else {
-				cw += (cur.length ? space : 0) + ww;
-				cur.push(wd);
-			}
-		}
-		if (cur.length) lines.push(cur);
-		lines.forEach((ln, i) => {
-			const base = y + row * lh + size;
-			row++;
-			if (dry) return;
-			const last = i === lines.length - 1;
-			const widths = ln.map((wd) => ctx.measureText(wd).width);
-			const total = widths.reduce((a, b) => a + b, 0);
-			const gap = justify && !last && ln.length > 1 ? (w - total) / (ln.length - 1) : space;
-			let px = x;
-			ln.forEach((wd, j) => {
-				ctx.fillText(wd, px, base);
-				px += widths[j]! + gap;
-			});
-		});
-	}
-	ctx.restore();
-	return { x, y, w, h: row * lh };
 }
 
 /** The site's corner ticks (.ds-corners): a 16px tick along each edge at every corner of a square frame, in `color`. */
@@ -453,4 +419,29 @@ export function drawCorners(ctx: Ctx, r: Rect, len: number, width: number, color
 		ctx.fillRect(dx > 0 ? x : x - width, dy > 0 ? y : y - len, width, len);
 	}
 	ctx.restore();
+}
+
+/** Fades a drawing into its ground along one edge of `r`: the ground's color from nothing to whole over the box. */
+export function drawFade(ctx: Ctx, r: Rect, toward: 'bottom' | 'top' | 'left' | 'right', ground: string) {
+	const cut = ground === CUT;
+	const [c0, c1] = cut ? ['rgba(0, 0, 0, 0)', '#000000'] : [clearOf(ground), ground];
+	const g = toward === 'bottom' ? ctx.createLinearGradient(0, r.y, 0, r.y + r.h) : toward === 'top' ? ctx.createLinearGradient(0, r.y + r.h, 0, r.y) : toward === 'right' ? ctx.createLinearGradient(r.x, 0, r.x + r.w, 0) : ctx.createLinearGradient(r.x + r.w, 0, r.x, 0);
+	g.addColorStop(0, c0);
+	g.addColorStop(1, c1);
+	ctx.save();
+	// On no ground the drawing itself fades out: erased on pixels, masked in SVG.
+	const rec = ctx as unknown as { erase?: (r: Rect, g: unknown) => void };
+	if (cut && rec.erase) rec.erase(r, g);
+	else {
+		if (cut) ctx.globalCompositeOperation = 'destination-out';
+		ctx.fillStyle = g;
+		ctx.fillRect(r.x, r.y, r.w, r.h);
+	}
+	ctx.restore();
+}
+
+/** A hex color with no opacity. */
+function clearOf(hex: string) {
+	const n = Number.parseInt(hex.slice(1, 7), 16);
+	return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, 0)`;
 }

@@ -1,8 +1,7 @@
 {
-	"$comment": "Merch print files only (no mockups). Item list, trim sizes, bleed, safe areas and sources follow the context-ds and spyglass-ds engines (common vendor print areas; sizes are conventions: confirm with the vendor template). Layouts are in inches from the trim. Layers: the approved lockup (logo.json), the brand drawings (globe, cube) from the social tool, the dashed rules, and words in Chakra Petch light or Kode Mono capitals. Variants: light and night print a theme ground to the bleed (image.json themes); accent is the horse in the orange and everything else in the ink on a transparent ground; ink and light-ink are one color (the ink, or the dark theme ink for dark garments) on a transparent ground.",
+	"$comment": "Merch print files only (no mockups). Item list, trim sizes, bleed, safe areas and sources follow the context-ds and spyglass-ds engines (common vendor print areas; sizes are conventions: confirm with the vendor template). Layouts are in inches from the trim. Layers: the approved lockup (logo.json), the brand drawings (globe, cube) from the social tool, the dashed rules, and words in Chakra Petch light or Kode Mono capitals. Variants: light and night print a theme ground to the bleed (image.json themes); accent is the horse in the orange and everything else in the ink on a transparent ground; ink and light-ink are one color (the ink, or the dark theme ink for dark garments) on a transparent ground. Only copy that is passed is drawn (the address is the brand's own); sample copy comes with --sample, and a layer's `without` box is where it sits when that slot is empty, so the layout closes up. A globe or a cube is printed whole; the poster's dome fades into its ground.",
 	"dpi": 300,
 	"slots": {
-		"headline": "A workstation for your army of coding agents.",
 		"url": "hoplite.sh"
 	},
 	"variants": {
@@ -90,10 +89,10 @@
 					"type": "art",
 					"art": "globe",
 					"box": [
-						0,
+						1,
 						4.6,
-						12,
-						10.9
+						10,
+						10.4
 					],
 					"seed": 3
 				}
@@ -137,8 +136,7 @@
 						2.8
 					],
 					"size": 0.9,
-					"face": "display",
-					"maxLines": 2
+					"face": "display"
 				},
 				{
 					"type": "text",
@@ -151,7 +149,15 @@
 					],
 					"size": 0.28,
 					"face": "mono",
-					"maxLines": 1
+					"maxLines": 1,
+					"without": {
+						"headline": [
+							0.75,
+							10.3,
+							10.5,
+							0.5
+						]
+					}
 				},
 				{
 					"type": "logo",
@@ -161,7 +167,15 @@
 						14.3,
 						2,
 						1.03
-					]
+					],
+					"without": {
+						"headline": [
+							5,
+							11.2,
+							2,
+							1.03
+						]
+					}
 				}
 			]
 		},
@@ -225,10 +239,10 @@
 					"type": "art",
 					"art": "globe",
 					"box": [
-						0,
+						1.6,
 						4.4,
-						12,
-						9.6
+						8.8,
+						9
 					],
 					"seed": 7
 				}
@@ -341,32 +355,39 @@
 					"type": "text",
 					"slot": "headline",
 					"box": [
-						1.6,
-						1.8,
-						13,
-						5
+						1.9,
+						1.9,
+						13.6,
+						5.6
 					],
 					"size": 1.5,
-					"face": "display",
-					"maxLines": 3
+					"face": "display"
 				},
 				{
 					"type": "art",
-					"art": "globe",
+					"art": "dome",
 					"box": [
 						0,
-						8,
+						8.4,
 						18,
-						13.6
+						13.2
 					],
 					"seed": 3,
-					"picture": true
+					"picture": true,
+					"without": {
+						"headline": [
+							0,
+							4.4,
+							18,
+							17.2
+						]
+					}
 				},
 				{
 					"type": "text",
 					"slot": "url",
 					"box": [
-						1.6,
+						1.9,
 						22.6,
 						8,
 						0.5
@@ -387,5 +408,8 @@
 				}
 			]
 		}
-	]
+	],
+	"sample": {
+		"headline": "A workstation for your army of coding agents."
+	}
 }

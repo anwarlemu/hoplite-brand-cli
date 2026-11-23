@@ -9,6 +9,11 @@ import type { Ctx } from './canvas.js';
 type LogoDoc = {
 	width: number;
 	height: number;
+	/** Clear space as a share of the lockup's height; smallest heights on a 1200 px wide image. `rules` says where from. */
+	clear: number;
+	min: number;
+	markMin: number;
+	rules: string;
 	mark: { width: number; paths: string[] };
 	wordmark: { x: number; paths: string[] };
 	lockups: Record<string, { mark?: string; word?: string; part?: string; description: string }>;

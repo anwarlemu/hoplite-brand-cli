@@ -1,6 +1,7 @@
 import { dirname, resolve } from 'node:path';
 import type { Command } from 'commander';
 import { display, num, write } from '../assets/io.js';
+import { imageSizes, sizeId } from '../assets/image.js';
 import { readPicture } from '../assets/picture.js';
 import { buildIllustration, illustrateData, type Settings } from '../illustrate/build.js';
 import { cli } from '../lib/brand.js';
@@ -38,12 +39,13 @@ export async function illustrate(subject: string | undefined, flags: Flags) {
 	const settings: Partial<Settings> = {};
 	if (typeof flags.size === 'string') {
 		const m = /^(\d+)\s*[x×]\s*(\d+)$/i.exec(flags.size);
-		if (!m) throw new Error(`--size takes WIDTHxHEIGHT, such as 1200x630; got \`${flags.size}\``);
-		settings.width = Number(m[1]);
-		settings.height = Number(m[2]);
+		const named = m ? undefined : imageSizes().find((s) => s.id === sizeId(String(flags.size)));
+		if (!m && !named) throw new Error(`--size takes WIDTHxHEIGHT, such as 1200x630, or an image size; got \`${flags.size}\``);
+		settings.width = m ? Number(m[1]) : named!.width;
+		settings.height = m ? Number(m[2]) : named!.height;
 	}
-	for (const k of ['seed', 'nodes', 'tilt', 'progress', 'shade'] as const) if (flags[k] !== undefined) settings[k] = Number(flags[k]);
-	if (typeof flags.palette === 'string') settings.palette = flags.palette;
+	for (const k of ['seed', 'nodes', 'tilt', 'progress', 'shade'] as const) if (flags[k] !== undefined) settings[k] = num(k, flags[k], -1e9, 1e9, { integer: k === 'seed' || k === 'nodes' });
+	for (const k of ['palette', 'theme']) if (typeof flags[k] === 'string') settings.palette = flags[k] as string;
 	if (typeof flags.label === 'string') settings.label = flags.label;
 	const picture = typeof flags.image === 'string' ? await readPicture(cwd, flags.image, 2000) : null;
 	const built = buildIllustration({ subject, picture, settings, svg: formats.includes('svg'), png: formats.includes('png'), scale });
@@ -70,12 +72,13 @@ export function registerIllustrate(program: Command) {
 		.description('Draw in the brand\'s own style (globe, dome, cube, node, loader, or a picture in a window): SVG with vector shapes and PNG')
 		.option('--image <file>', 'any picture, framed as the window subject')
 		.option('--palette <name>', 'light (default), night, black or transparent')
-		.option('--size <WxH>', 'frame size, such as 1200x630')
+		.option('--theme <name>', 'the same as --palette')
+		.option('--size <WxH>', 'frame size, such as 1200x630, or an image size (square, story, ...)')
 		.option('--seed <n>', 'which globe or cube is drawn (default 3)')
 		.option('--nodes <n>', 'how many cog nodes, 0 to 12')
 		.option('--tilt <deg>', 'globe and dome: how far we look down on the pole, 0 to 90')
-		.option('--progress <n>', 'loader: how far along, 0 to 100')
-		.option('--label <text>', 'loader: the label over the bar')
+		.option('--progress <n>', 'loader: how far along, 0 to 100 (the figure is drawn when this is passed)')
+		.option('--label <text>', 'loader: the label over the bar (none unless passed)')
 		.option('--shade <percent>', 'window: darken the picture, 0 to 92')
 		.option('--format <list>', 'svg, png or svg,png', 'svg,png')
 		.option('--scale <n>', 'PNG scale: 1 to 4', '2')

@@ -2,10 +2,11 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pkgPath } from '../lib/paths.js';
-import { brandFonts, pixelsOf, surface, toPng, type Ctx } from './canvas.js';
+import { compose, type Pictures, type Plan } from './compose.js';
+import { pixelsOf, surface, toPng, type Ctx } from './canvas.js';
+import { checkPictures, designOf, type Settings } from './image.js';
 import { pick, write } from './io.js';
-import { drawLogo, logoRatio } from './logo.js';
-import { colorsOf, designFor, drawDesign, frameOf, themeNames, unitOf, type Design, type Template } from './og.js';
+import { frameOf, themeNames, type Design, type Template } from './og.js';
 
 // Video: short motion pieces drawn on the canvas from the share image templates (brand/assets/video.json), moving the
 // way the brand's website moves. Every frame is a pure function of its time, so the same inputs give the same frames.
@@ -55,74 +56,68 @@ export function bezier([x1, y1, x2, y2]: Curve) {
 }
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
-export type VideoOptions = { template: VideoTemplate; size: string; theme?: string; seed?: number; seconds?: number; set?: Partial<Design> };
+export type VideoOptions = { template: VideoTemplate; size: string; theme?: string; seed?: number; seconds?: number; set?: Settings; pictures?: Pictures };
 
 /** The design a video draws: its template at the video size. */
 export function videoDesign(o: VideoOptions): Design {
 	const t = videoDoc().templates[pick('video template', o.template, videoTemplates())];
-	const [w, h] = videoDoc().sizes[pick('size', o.size, Object.keys(videoDoc().sizes))]!;
-	return { ...designFor(t.from, 'custom', { w, h }), ...(o.theme ? { theme: pick('theme', o.theme, themeNames()) } : {}), ...(o.seed ? { seed: o.seed } : {}), ...(o.set ?? {}) };
+	const [width, height] = videoDoc().sizes[pick('size', o.size, Object.keys(videoDoc().sizes))]!;
+	// A vertical video is seen as a story is, so it keeps the story's clear top and foot; a square as a square post.
+	const size = o.size === 'vertical' ? { size: 'story' } : o.size === 'square' ? { size: 'square' } : { size: 'custom', width, height };
+	return designOf({ template: t.from, ...size, set: { ...o.set, ...(o.theme ? { theme: o.theme } : {}), ...(o.seed ? { seed: o.seed } : {}) } });
+}
+
+/** The video's layout, worked out once for all its frames. */
+export function videoPlan(o: VideoOptions): { plan: Plan; design: Design } {
+	const design = videoDesign(o);
+	checkPictures(design, o.pictures ?? {});
+	return { plan: compose(design, o.pictures ?? {}), design };
 }
 
 /** One frame at `time` seconds. */
-export function drawVideoFrame(ctx: Ctx, o: VideoOptions, time: number) {
+export function drawVideoFrame(ctx: Ctx, o: VideoOptions, time: number, made = videoPlan(o)) {
 	const v = videoDoc();
-	const id = pick('video template', o.template, videoTemplates());
-	const t = v.templates[id];
+	const t = v.templates[o.template];
 	const seconds = o.seconds ?? t.seconds;
-	const d = videoDesign(o);
-	const fonts = brandFonts();
 	// Dashes march two of their periods per 8 s (the site's 8 s linear march), a whole number per loop.
-	const march = Math.round((seconds / 8) * 2) * (time / seconds);
+	const march = Math.max(1, Math.round((seconds / 8) * 2)) * (time / seconds);
 	// Nodes turn 60deg in the first 15% of every 4 s, then rest.
 	const turnCurve = bezier(v.curves.turn);
 	const beat = time / 4;
 	const turn = (Math.floor(beat) + turnCurve(clamp01((beat % 1) / 0.15))) * (Math.PI / 3);
-	if (id === 'loader') {
+	if (o.template === 'loader') {
 		const fill = bezier(v.curves.fill)(clamp01(time / 1.2));
-		const target = d.progress;
-		drawDesign(ctx, { ...d, progress: Math.round((4 + (target - 4) * fill) * 10) / 10 }, fonts, { motion: { march, turn } });
+		const target = made.design.progress ?? 58;
+		made.plan.paint(ctx, { motion: { march, turn, progress: Math.round((4 + (target - 4) * fill) * 10) / 10 } });
 		return;
 	}
-	if (id === 'logo') {
-		drawDesign(ctx, { ...d, logo: false }, fonts, { motion: { march, turn } });
-		const { w: W, h: H } = frameOf(d);
-		const u = unitOf(d);
-		const C = colorsOf(d.theme);
+	if (o.template === 'logo') {
 		const pop = bezier(v.curves.pop)(clamp01(time / 0.48));
-		const lh = d.logoSize * u;
-		const lw = lh * logoRatio();
-		const x = d.logoX * W - lw / 2;
-		const y = d.logoY * H;
-		ctx.save();
-		ctx.globalAlpha = pop;
-		ctx.translate(x + lw / 2, y + lh / 2);
-		ctx.scale(0.92 + 0.08 * pop, 0.92 + 0.08 * pop);
-		drawLogo(ctx, -lw / 2, -lh / 2, lh, d.lockup === 'ink' ? C.ink : C.node, C.ink);
-		ctx.restore();
+		made.plan.paint(ctx, { motion: { march, turn, logo: { alpha: pop, scale: 0.92 + 0.08 * pop } } });
 		return;
 	}
-	drawDesign(ctx, d, fonts, { motion: { march, turn } });
+	made.plan.paint(ctx, { motion: { march, turn } });
 }
 
 /** The frames as straight RGBA buffers, one at a time. */
 export function* videoFrames(o: VideoOptions & { fps: number }): Generator<{ index: number; rgba: Buffer; png: () => Buffer }> {
 	const seconds = o.seconds ?? videoDoc().templates[o.template].seconds;
-	const d = videoDesign(o);
-	const { w, h } = frameOf(d);
+	const made = videoPlan(o);
+	const { w, h } = frameOf(made.design);
 	const count = Math.round(seconds * o.fps);
 	for (let i = 0; i < count; i++) {
 		const s = surface(w, h);
-		drawVideoFrame(s.ctx, o, i / o.fps);
+		drawVideoFrame(s.ctx, o, i / o.fps, made);
 		yield { index: i, rgba: pixelsOf(s).data, png: () => toPng(s, { opaque: true }) };
 	}
 }
 
 /** One still frame as PNG. */
 export function videoStill(o: VideoOptions, time: number): { png: Buffer; width: number; height: number } {
-	const { w, h } = frameOf(videoDesign(o));
+	const made = videoPlan(o);
+	const { w, h } = frameOf(made.design);
 	const s = surface(w, h);
-	drawVideoFrame(s.ctx, o, time);
+	drawVideoFrame(s.ctx, o, time, made);
 	return { png: toPng(s, { opaque: true }), width: w, height: h };
 }
 

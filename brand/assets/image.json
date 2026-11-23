@@ -1,9 +1,9 @@
 {
-	"$comment": "Share images and social posts, from the brand's own social tool in agd-playground (src/components/hoplite-og: draw.ts layoutFor and drawDesign, scene.ts, content.ts; route /hoplite). Each template is the tool's layout, ported as is (src/assets/og.ts): the measure, the dashed rules, the notes, the globe, cube and loader, the lockup and the foot line. Colors are token names; an opacity beside a token is the tool's own (its drawings set the ink at 40 to 72 percent). Copy is the tool's sample copy for the occasion each template borrows, without third-party names.",
+	"$comment": "Share images and social posts, from the brand's own social tool in agd-playground (src/components/hoplite-og: draw.ts layoutFor and drawDesign, scene.ts, content.ts; route /hoplite). Each template is the tool's layout (src/assets/compose.ts): the measure, the dashed rules, the notes, the globe, cube and loader, the lockup and the foot line, laid out around the words. Colors are token names; an opacity beside a token is the tool's own (its drawings set the ink at 40 to 72 percent). Sample copy (--sample) is the tool's for the occasion each template borrows, without third-party names.",
 	"themes": {
-		"light": { "label": "Light", "mode": "light", "bg": "ground", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.4], "grid": ["ink", 0.6], "node": "orange", "description": "The site's warm ground and ink (the default, as on hoplite.sh)." },
-		"night": { "label": "Night", "mode": "dark", "bg": "ground", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.5], "grid": ["ink", 0.72], "node": "orange", "description": "The site's dark theme: the ink and the ground swapped (the tool's default look)." },
-		"black": { "label": "Black", "mode": "dark", "bg": "bg-dark", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.45], "grid": ["ink", 0.66], "node": "orange", "description": "The darkest ground the dark theme has (bg-dark), the tool's Black." }
+		"light": {"label": "Light", "mode": "light", "bg": "ground", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.4], "grid": ["ink", 0.6], "node": "orange", "description": "The site's warm ground and ink (the default, as on hoplite.sh)."},
+		"night": {"label": "Night", "mode": "dark", "bg": "ground", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.5], "grid": ["ink", 0.72], "node": "orange", "description": "The site's dark theme: the ink and the ground swapped (the tool's default look)."},
+		"black": {"label": "Black", "mode": "dark", "bg": "bg-dark", "ink": "ink", "muted": "text-muted", "line": ["ink", 0.45], "grid": ["ink", 0.66], "node": "orange", "description": "The darkest ground the dark theme has (bg-dark), the tool's Black."}
 	},
 	"notes": [
 		"Theme Night: the tool's ground #1d1d1d is the dark theme's ground (#1A1A1A); its ink #f0f0ee is the dark ink (#F2F2F0); its gray #8d8d89 is the dark text-muted (#929291).",
@@ -14,33 +14,40 @@
 		"The cog node and the lockup's horse are the orange, as in the tool and the app icon.",
 		"A picture (--image) takes the drawing's place, cropped to fill the drawing's box inside the rules, framed with the site's corner ticks (.ds-corners, 16px). --shade darkens it with bg-dark, as the tool's window shade darkens the brand's aerials.",
 		"The film grain is raster only: an SVG leaves it out so the file stays vector.",
-		"The tool's foot line read BACKED BY Y COMBINATOR; a third-party name is not shipped, so the foot's right side is the brand's tagline. Pass --foot-right to change it."
+		"Only copy that is passed is drawn. --sample fills a template with the social tool's sample copy (without third-party names). The foot line carries the brand's own address unless --foot-left changes it; the tool's BACKED BY Y COMBINATOR is not shipped.",
+		"Type: the tool set notes at 11 px of a 630 px image, under what a feed shows. Notes, labels and the foot line start at 9.5 px at the width a size is shown at (shown), and the headline at 1.35 times that, so both read in the feed.",
+		"Drawings: the cube and the header's globe sit whole in the room the words leave. A dome runs off the sides by design (a horizon) and fades into the ground before the foot; it keeps clear of every word.",
+		"The tag over a headline (badge) is the site's hexagon tag (brand/principles.md, Actions): an outlined hexagon with a Kode Mono capital label.",
+		"Logo: the brand publishes no clear space or smallest size. The clear space used here is the lockup's own gap between the mark and the wordmark (29.6 of its 104 units); the smallest size is the website header's 24 px lockup on a 1200 px wide image, scaled with the width."
 	],
 	"sizes": {
-		"og": { "label": "Link preview", "w": 1200, "h": 630, "group": "share" },
-		"card": { "label": "X card", "w": 1200, "h": 675, "group": "share" },
-		"li-link": { "label": "LinkedIn link", "w": 1200, "h": 627, "group": "share" },
-		"x-banner": { "label": "X header", "w": 1500, "h": 500, "group": "banner", "aliases": ["x", "x-header"] },
-		"linkedin-banner": { "label": "LinkedIn profile banner", "w": 1584, "h": 396, "group": "banner", "aliases": ["li-profile"] },
-		"li-page": { "label": "LinkedIn page", "w": 1128, "h": 191, "group": "banner" },
-		"yt": { "label": "YouTube channel", "w": 2560, "h": 1440, "group": "banner" },
-		"email": { "label": "Email header", "w": 1200, "h": 300, "group": "banner" },
-		"square": { "label": "Square", "w": 1080, "h": 1080, "group": "social" },
-		"portrait": { "label": "Portrait 4:5", "w": 1080, "h": 1350, "group": "social" },
-		"story": { "label": "Story 9:16", "w": 1080, "h": 1920, "group": "social" },
-		"landscape": { "label": "Landscape 16:9", "w": 1200, "h": 675, "group": "social", "aliases": ["wide", "16:9"] },
-		"li-post": { "label": "LinkedIn post", "w": 1200, "h": 627, "group": "social", "aliases": ["linkedin"] },
-		"li-square": { "label": "LinkedIn square", "w": 1200, "h": 1200, "group": "social" }
+		"og": {"label": "Link preview", "w": 1200, "h": 630, "group": "share", "shown": 560, "maxBytes": 5242880},
+		"square": {"label": "Square", "w": 1080, "h": 1080, "group": "social", "shown": 400, "maxBytes": 5242880},
+		"portrait": {"label": "Portrait 4:5", "w": 1080, "h": 1350, "group": "social", "shown": 400, "maxBytes": 5242880},
+		"story": {"label": "Story 9:16", "w": 1080, "h": 1920, "group": "social", "shown": 400, "safe": [250, 0, 340, 0], "maxBytes": 8388608, "note": "Meta's ads guide: keep 14 percent (250 px) at the top and 20 percent (340 px) at the foot free of words and logos."},
+		"landscape": {"label": "Landscape 16:9", "w": 1200, "h": 675, "group": "social", "shown": 560, "maxBytes": 5242880, "aliases": ["wide", "16:9", "card", "x-card", "x-post"]},
+		"x-banner": {"label": "X header", "w": 1500, "h": 500, "group": "banner", "shown": 600, "safe": [60, 0, 60, 0], "profile": [0, 325, 400, 175], "maxBytes": 2097152, "aliases": ["x", "x-header", "twitter-banner"], "note": "X: up to 60 px at the top and the foot may be cropped. The profile picture's place (lower left) is measured on the desktop profile: approximate."},
+		"linkedin": {"label": "LinkedIn post or link", "w": 1200, "h": 627, "group": "social", "shown": 550, "maxBytes": 5242880, "aliases": ["li-post", "li-link", "linkedin-post"]},
+		"linkedin-square": {"label": "LinkedIn square", "w": 1200, "h": 1200, "group": "social", "shown": 450, "maxBytes": 5242880, "aliases": ["li-square"]},
+		"linkedin-banner": {"label": "LinkedIn profile banner", "w": 1584, "h": 396, "group": "banner", "shown": 800, "profile": [0, 150, 400, 246], "maxBytes": 8388608, "aliases": ["li-profile", "linkedin-profile"], "note": "The profile picture's place (lower left) is approximate: LinkedIn publishes none."},
+		"linkedin-page": {"label": "LinkedIn page cover", "w": 1128, "h": 191, "group": "banner", "shown": 1128, "profile": [0, 95, 190, 96], "maxBytes": 3145728, "aliases": ["li-page", "linkedin-cover"], "note": "The page logo's place (lower left) is approximate: LinkedIn publishes none."},
+		"youtube": {"label": "YouTube channel art", "w": 2560, "h": 1440, "group": "banner", "shown": 1000, "safe": [509, 507, 508, 507], "maxBytes": 6291456, "aliases": ["yt", "youtube-banner", "youtube-channel"], "note": "YouTube: words and logos stay in the middle 1546 by 423; the rest shows only on a TV."},
+		"youtube-thumbnail": {"label": "YouTube thumbnail", "w": 1280, "h": 720, "group": "social", "shown": 400, "corner": [1120, 640, 160, 80], "maxBytes": 2097152, "aliases": ["yt-thumbnail", "thumbnail"], "note": "The length label's place (lower right) is approximate: YouTube publishes none."},
+		"email": {"label": "Email header", "w": 1200, "h": 300, "group": "banner", "shown": 600, "maxBytes": 1048576, "note": "1 MB is a convention for email images."},
+		"avatar": {"label": "Profile picture", "w": 800, "h": 800, "group": "profile", "shown": 400, "circle": true, "maxBytes": 2097152, "aliases": ["profile", "profile-picture", "icon"], "only": ["logo"], "note": "Shown in a circle: the mark sits inside it."}
 	},
 	"social": ["og", "square", "portrait", "story", "landscape", "x-banner", "linkedin-banner"],
-	"foot": { "left": "HOPLITE.SH", "right": "EFFORTLESS CLOUD CODING AGENTS" },
+	"foot": {
+		"left": "HOPLITE.SH"
+	},
 	"templates": {
-		"globe": { "label": "Globe", "description": "The headline top left inside the dashed rules, a note under it at each side, the globe's top rising to the rule at the foot, the lockup bottom right.", "copy": { "headline": "Everything a swarm of agents needs.", "note": "An orchestrator plans the work, runs subagents in parallel and checks what comes back.", "note2": "Every agent gets its own branch and its own sandbox." }, "picture": true },
-		"cube": { "label": "Cube", "description": "The headline top left, two notes down the left, a cube cut into cells running off the right edge and the foot, the lockup bottom right.", "copy": { "headline": "Bring your own skills and MCP servers.", "note": "Drive Hoplite from any MCP client through api.hoplite.sh/mcp.", "note2": "Approve sensitive actions when they come up." }, "picture": true },
-		"horizon": { "label": "Horizon", "description": "The headline centered, a globe's dome under it with a ring and a large node on its pole, the address and a line at the foot.", "copy": { "headline": "A workstation for your army of coding agents." }, "picture": true },
-		"banner": { "label": "Header", "description": "A globe at the left, the headline and a note at the right, one dashed rule along the foot (on tall frames the globe sits above the words).", "copy": { "headline": "A workstation for your army of coding agents.", "note": "Agents run in the cloud and let you know when they need input." }, "picture": true },
-		"loader": { "label": "Loader", "description": "The headline top left, a note, and the loading bar with its node across the image, the lockup bottom right.", "copy": { "headline": "Hoplite is almost out of beta.", "note": "Thousands of threads run on Hoplite every day.", "progress": "58", "loaderLabel": "Loading" }, "picture": false },
-		"logo": { "label": "Logo", "description": "The lockup large in the middle over the dome, the address and a line at the foot.", "copy": {}, "picture": true },
-		"partner": { "label": "Lockup", "description": "The lockup beside a partner's name (or logo, --partner) with a cross between them, the headline under it, the dome below and the foot line.", "copy": { "headline": "Hoplite now works with Acme.", "partnerName": "Acme" }, "picture": true }
-	}
+		"globe": {"label": "Globe", "description": "The headline top left inside the dashed rules, up to two notes under it, the globe's top rising to the rule at the foot (at the right on banners), the lockup bottom right.", "slots": ["badge", "headline", "body", "note2", "number"], "required": [], "sample": {"headline": "Everything a swarm of agents needs.", "body": "An orchestrator plans the work, runs subagents in parallel and checks what comes back.", "note2": "Every agent gets its own branch and its own sandbox."}, "picture": true},
+		"cube": {"label": "Cube", "description": "The headline and up to two notes at the left (above, on tall frames), a cube cut into cells whole beside them, the lockup bottom right.", "slots": ["badge", "headline", "body", "note2", "number"], "required": [], "sample": {"headline": "Bring your own skills and MCP servers.", "body": "Drive Hoplite from any MCP client through api.hoplite.sh/mcp.", "note2": "Approve sensitive actions when they come up."}, "picture": true},
+		"horizon": {"label": "Horizon", "description": "The headline centered, a globe's dome under it with a ring and a large node on its pole, fading before the foot line (the address, and a line when one is given).", "slots": ["badge", "headline", "body", "foot-left", "foot-right", "number"], "required": [], "sample": {"headline": "A workstation for your army of coding agents.", "foot-right": "Effortless cloud coding agents"}, "picture": true},
+		"banner": {"label": "Header", "description": "A whole globe at the left, the headline and a note at the right, one dashed rule along the foot (on tall frames the globe sits above the words).", "slots": ["badge", "headline", "body", "number"], "required": [], "sample": {"headline": "A workstation for your army of coding agents.", "body": "Agents run in the cloud and let you know when they need input."}, "picture": true},
+		"loader": {"label": "Loader", "description": "The headline top left, a note, and the loading bar with its node across the image (its label and percentage only when given), the lockup bottom right.", "slots": ["badge", "headline", "body", "loader-label", "number"], "required": [], "sample": {"headline": "Hoplite is almost out of beta.", "body": "Thousands of threads run on Hoplite every day.", "loader-label": "Loading", "progress": "58"}, "picture": false},
+		"logo": {"label": "Logo", "description": "The lockup large in the middle over the dome, the address and a line (when one is given) at the foot; on a profile picture, the mark alone.", "slots": ["foot-left", "foot-right"], "required": [], "sample": {"foot-right": "Effortless cloud coding agents"}, "picture": true},
+		"partner": {"label": "Lockup", "description": "The lockup beside a partner's name (or logo, --partner) with a cross between them, the headline under it, the dome below and the foot line.", "slots": ["partner-name", "badge", "headline", "body", "foot-left", "foot-right", "number"], "required": ["partner-name"], "sample": {"headline": "Hoplite now works with Acme.", "partner-name": "Acme", "foot-right": "Effortless cloud coding agents"}, "picture": true}
+	},
+	"sizeNotes": "shown: the width the image is usually seen at (approximate), which sets the smallest text. safe: top, right, bottom, left insets words and the logo stay inside. profile and corner: boxes the platform draws over. maxBytes: the platform's usual upload limit (approximate; the command warns when a PNG is over it)."
 }

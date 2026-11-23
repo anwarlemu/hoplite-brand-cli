@@ -2,6 +2,7 @@ import { join, resolve } from 'node:path';
 import type { Command } from 'commander';
 import { display, num, pick, write, type OutFile } from '../assets/io.js';
 import { encode, hasFfmpeg, videoCatalog, videoDesign, videoDoc, videoFrames, videoStill, videoTemplates, writeFrame, type VideoTemplate } from '../assets/video.js';
+import { readPicture } from '../assets/picture.js';
 import { cli } from '../lib/brand.js';
 import { emit } from '../lib/output.js';
 import { settingsFrom } from './image.js';
@@ -18,9 +19,14 @@ export function videoCommand(program: Command) {
 		.option('-s, --size <size>', 'square (default), vertical or landscape')
 		.option('--theme <name>', 'light (default), night or black')
 		.option('--headline <text>', 'the headline (globe, cube, horizon, loader)')
-		.option('--note <text>', 'globe, cube, loader: the first note')
+		.option('--body <text>', 'the note under the headline (also --note)')
+		.option('--note <text>', 'the same as --body')
+		.option('--badge <text>', 'a short tag over the headline')
 		.option('--note2 <text>', 'globe, cube: the second note')
-		.option('--progress <n>', 'loader: where the bar fills to, 0 to 100')
+		.option('--progress <n>', 'loader: where the bar fills to, 0 to 100 (the figure runs when this is passed)')
+		.option('--loader-label <text>', 'loader: the label over the bar')
+		.option('--sample', 'fill the slots you leave out with sample copy')
+		.option('-i, --image <file>', 'globe, cube, horizon: any picture, in the drawing\'s place')
 		.option('--foot-left <text>', 'horizon, logo: the foot line\'s left side')
 		.option('--foot-right <text>', 'horizon, logo: the foot line\'s right side')
 		.option('--seed <n>', 'which globe or cube is drawn')
@@ -68,7 +74,8 @@ async function runVideo(positional: string | undefined, o: Opts) {
 	const set = settingsFrom(o);
 	delete set.theme;
 	delete set.seed;
-	const opts = { template: id, size, theme: typeof o.theme === 'string' ? o.theme : undefined, seed, seconds, set };
+	const picture = typeof o.image === 'string' ? await readPicture(cwd, o.image, 1600) : null;
+	const opts = { template: id, size, theme: typeof o.theme === 'string' ? o.theme : undefined, seed, seconds, set, pictures: { picture } };
 	const d = videoDesign(opts);
 	const name = `${id}-${size}${d.theme === 'light' ? '' : `-${d.theme}`}`;
 	const still = num('still', o.still, 0, seconds);

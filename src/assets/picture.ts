@@ -4,9 +4,8 @@ import { isAbsolute, resolve } from 'node:path';
 import { loadImage, type Canvas } from '@napi-rs/canvas';
 import { scratch, type Ctx } from './canvas.js';
 
-// Pictures the asset commands take (--image, --partner): read from disk, decoded by Skia, shrunk to 1000 px on the
-// long side the way the editor shrinks a dropped picture (the shader samples at 900), and keyed by their bytes so the
-// shader's caches hold across calls.
+// Pictures the asset commands take (--image, --partner): read from disk, decoded by Skia, shrunk on the long side, and
+// keyed by their bytes.
 
 export type Picture = { canvas: Canvas; width: number; height: number; key: string };
 
@@ -22,11 +21,16 @@ export function pictureKind(data: Buffer): string | undefined {
 	return KINDS.find(([, test]) => test(data))?.[0];
 }
 
-/** Decodes picture bytes. `max` is the long side kept (the editor's 1000 by default). */
-export async function pictureFrom(data: Buffer, max = 1000): Promise<Picture> {
+/** Decodes picture bytes. `max` is the long side kept. */
+export async function pictureFrom(data: Buffer, max = 1000, name = 'The picture'): Promise<Picture> {
 	const kind = pictureKind(data);
-	if (!kind) throw new Error('Use a PNG, JPEG, WebP, GIF or SVG picture.');
-	const img = await loadImage(data);
+	if (!kind) throw new Error(`${name} is not a PNG, JPEG, WebP, GIF or SVG picture.`);
+	let img: Awaited<ReturnType<typeof loadImage>>;
+	try {
+		img = await loadImage(data);
+	} catch {
+		throw new Error(`${name} could not be read: the ${kind.toUpperCase()} file is damaged.`);
+	}
 	const iw = img.width || max;
 	const ih = img.height || (img.width ? max : iw);
 	const k = Math.min(1, max / Math.max(iw, ih));
@@ -35,6 +39,11 @@ export async function pictureFrom(data: Buffer, max = 1000): Promise<Picture> {
 	const { canvas, ctx } = scratch(w, h);
 	ctx.imageSmoothingQuality = 'high';
 	ctx.drawImage(img, 0, 0, w, h);
+	// A file cut short decodes to nothing; a picture with nothing in it is not drawn as one.
+	const px = ctx.getImageData(0, 0, w, h).data;
+	let any = false;
+	for (let i = 3; i < px.length && !any; i += 4) any = px[i]! > 0;
+	if (!any) throw new Error(`${name} has nothing in it: it is empty, fully transparent or damaged.`);
 	return { canvas, width: w, height: h, key: createHash('sha1').update(data).update(String(max)).digest('hex') };
 }
 
@@ -47,8 +56,7 @@ export async function readPicture(cwd: string, path: string, max = 1000): Promis
 	} catch {
 		throw new Error(`No picture at ${path}.`);
 	}
-	if (!pictureKind(data)) throw new Error(`${path} is not a PNG, JPEG, WebP, GIF or SVG picture.`);
-	return pictureFrom(data, max);
+	return pictureFrom(data, max, path);
 }
 
 /** A picture drawn by code (a built-in sample) at its own size. */

@@ -2,6 +2,10 @@
 	"$comment": "The approved lockup (brand/logo/lockup.svg, from the Hoplite website), split into the horse mark (its first four paths, the same as brand/logo/mark.svg) and the wordmark, in the file's own units (498.024 by 104). Nothing else draws the logo. Lockups: 'accent' is the mark in the orange and the wordmark in the ink, as the app icon (brand/logo/icon.svg) and the brand's own posts (agd-playground hoplite-og) set it; 'ink' is the whole lockup in one color, as the site's header sets it. The brand defines no clear space or minimum size; assets keep the logo inside the safe area.",
 	"width": 498.024,
 	"height": 104,
+	"clear": 0.285,
+	"min": 24,
+	"markMin": 16,
+	"rules": "The brand publishes no clear space or smallest size. clear is a share of the lockup height: its own gap between the mark and the wordmark (233.535 - 203.9 = 29.6 of 104). min is the lockup height on the website header (24 px, site-header__logo) on a 1200 px wide image, scaled with the width; markMin the 16 px mark in the website's product windows (tw-logo).",
 	"mark": {
 		"width": 203.9,
 		"paths": [

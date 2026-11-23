@@ -3,7 +3,7 @@ import { deflateSync } from 'node:zlib';
 // A minimal PDF writer: one page per image (8-bit RGB, Flate), no metadata dates, so the same pages give the same
 // bytes. Pages are sized in points from the image's pixel size and a physical width.
 
-export type PdfPage = { rgb: Buffer; width: number; height: number };
+export type PdfPage = { rgb: Buffer; alpha?: Buffer; width: number; height: number };
 
 export function imagesToPdf(pages: PdfPage[], pageWidthPt: number): Buffer {
 	if (!pages.length) throw new Error('A PDF needs at least one page.');
@@ -20,7 +20,9 @@ export function imagesToPdf(pages: PdfPage[], pageWidthPt: number): Buffer {
 		const ptW = pageWidthPt;
 		const ptH = Math.round((pageWidthPt * page.height) / page.width * 100) / 100;
 		const data = deflateSync(page.rgb, { level: 6 });
-		const img = add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode /Length ${data.length} >>\nstream\n`, 'latin1'), data, Buffer.from('\nendstream', 'latin1')]));
+		const mask = page.alpha ? deflateSync(page.alpha, { level: 6 }) : undefined;
+		const smask = mask ? add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length ${mask.length} >>\nstream\n`, 'latin1'), mask, Buffer.from('\nendstream', 'latin1')])) : undefined;
+		const img = add(Buffer.concat([Buffer.from(`<< /Type /XObject /Subtype /Image /Width ${page.width} /Height ${page.height} /ColorSpace /DeviceRGB /BitsPerComponent 8${smask ? ` /SMask ${smask} 0 R` : ''} /Filter /FlateDecode /Length ${data.length} >>\nstream\n`, 'latin1'), data, Buffer.from('\nendstream', 'latin1')]));
 		const content = `q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q`;
 		const contents = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
 		kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 ${img} 0 R >> >> /Contents ${contents} 0 R >>`));
