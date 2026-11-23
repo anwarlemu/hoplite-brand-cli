@@ -17,7 +17,7 @@ export type PaintOpts = { svg?: boolean; motion?: Motion & { progress?: number; 
 export type Plan = { layers: DrawnLayer[]; paint(ctx: Ctx, opts?: PaintOpts): void; frame: { w: number; h: number }; logo?: Rect };
 
 /** A block of copy in the stack of words. */
-export type Block = { id: string; slot?: string; text: string; face: 'display' | 'mono' | 'tag' | 'bullet'; pref: number; min: number; gap: number; muted?: boolean; measure?: number; align?: 'left' | 'center'; leading?: number; sample?: boolean };
+export type Block = { id: string; slot?: string; text: string; raw?: string; face: 'display' | 'mono' | 'tag' | 'bullet'; pref: number; min: number; gap: number; muted?: boolean; measure?: number; align?: 'left' | 'center'; leading?: number; sample?: boolean };
 type Placed = { b: Block; l: Laid; x: number; y: number; w: number; box: Rect; tag?: Rect; node?: { x: number; y: number; r: number } };
 type Stack = { items: Placed[]; x: number; y: number; w: number; h: number };
 type Base = { sizes: Record<string, number> };
@@ -49,7 +49,7 @@ export function safeOf(d: Pick<Design, 'size' | 'w' | 'h'>): { area: Rect; avoid
 export function smallest(d: Pick<Design, 'size' | 'w' | 'h'> & { shown?: number }): number {
 	const { w: W, h: H } = frameOf(d);
 	const s: Partial<SizeDoc> = imageDoc().sizes[d.size] ?? {};
-	const shown = d.shown ?? s.shown ?? Math.min(W, W / H >= 1.2 ? 600 : 400);
+	const shown = d.shown ?? s.shown ?? Math.min(W, W / H >= 4 ? Math.max(600, W / 2) : W / H >= 1.2 ? 600 : 400);
 	return Math.max(11, (9.5 * W) / shown);
 }
 
@@ -444,7 +444,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				const rr = Math.min(rightOf(region), cx + half);
 				if (rr > l) ink.push({ x: l, y, w: rr - l, h: show / n });
 			}
-			layers.push({ id: 'art', kind: 'art', box: { x: cx - R, y: top, w: R * 2, h: R * 2 }, ink, bleeds: true, can: artCan(d.layout) });
+			layers.push({ id: 'art', kind: 'art', box: { x: cx - R, y: top, w: R * 2, h: R * 2 }, ink, fades: true, can: artCan(d.layout) });
 		};
 		return true;
 	};
@@ -478,7 +478,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		return true;
 	};
 
-	const fitsStack = (s: Stack, limit: number, xMax = x1) => s.items.every((i) => i.box.w === 0 || (i.box.y + i.box.h <= limit + 0.5 && i.box.x >= S.x - 0.5 && rightOf(i.box) <= xMax + 0.5 && i.box.y >= S.y - 0.5));
+	const fitsStack = (s: Stack, limit: number, xMax = x1) => s.items.every((i) => i.box.w === 0 || (i.box.y + i.box.h <= limit + 0.5 && i.box.x >= S.x - 0.5 && rightOf(i.box) <= xMax + 0.5 && i.box.y >= S.y - 0.5 && !safe.avoid.some((a) => lineBoxes(i.l, i.x, i.y, i.w).some((r) => meet(r, a)))));
 	const moved = Object.values(d.edits).some((e) => e.dx || e.dy) || Object.keys(d.place).length > 0;
 	const ok = (s: Stack | null, limit: number, xMax = x1): s is Stack => !!s && (moved || fitsStack(s, limit, xMax));
 	const profileLimit = (s: Stack, limit: number) => (profile && t.mode === 'above' && s.items.some((i) => i.box.x < profile[0] + profile[2]) ? Math.min(limit, profile[1] - gap * 0.4) : limit);
@@ -634,7 +634,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			stack = build(rm.x, rm.y, he.anchor === 'top' ? cw : rm.w);
 			if (stack && he.anchor === 'top-right') stack = shiftRight(stack, x1);
 			const limit = portrait ? footY - gap * 2 - barH : barTop - gap;
-			if (!ok(stack, limit)) return null;
+			if (!ok(stack, limit) || barTop < S.y) return null;
 			const bt = portrait ? Math.min(footY - gap - barH, Math.max(barTop, stack.y + stack.h + gap)) : barTop;
 			const by = bt + barH - fs * 0.95;
 			const progress = d.progress ?? 58;
@@ -677,8 +677,8 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		if (left !== undefined) ink.push({ x: left - lw / 2, y: 0, w: lw, h: H });
 		layers.push({ id: 'rules', kind: 'art', box: { x: 0, y: 0, w: W, h: H }, ink, bleeds: true, can: { hide: true } });
 	}
-	const push = (id: string, l: Laid, x: number, y: number, w: number, raw: string, box: Rect, slot: string, extra: Partial<DrawnLayer> = {}) => {
-		layers.push({ id, kind: 'text', box, ink: lineBoxes(l, x, y, w), text: { asked: plain(raw), drawn: drawnText(l, raw), size: l.size, color: l.style.color!, ground: [C.bg], ...(d.samples?.includes(slot) ? { sample: true } : {}) }, can: textCanFor(d.layout, id, l.size, d.blocks.find((b) => b.id === id)?.min), ...extra });
+	const push = (id: string, l: Laid, x: number, y: number, w: number, raw: string, box: Rect, slot: string, extra: { own?: boolean } = {}) => {
+		layers.push({ id, kind: 'text', box, ink: lineBoxes(l, x, y, w), text: { asked: raw.replace(/\s+/g, ' ').trim(), drawn: drawnText(l, raw), size: l.size, color: l.style.color!, ground: [C.bg], ...(d.samples?.includes(slot) ? { sample: true } : {}), ...extra }, can: textCanFor(d.layout, id, l.size, d.blocks.find((b) => b.id === id)?.min) });
 	};
 	if (stack)
 		for (const i of stack.items) {
@@ -700,7 +700,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				paints.push((ctx) => drawNode(ctx, n.x, n.y, n.r, C.node, C.bg, Math.PI / 6));
 			}
 			paints.push((ctx) => drawLaid(ctx, i.l, i.x, i.y, i.w));
-			push(i.b.id, i.l, i.x, i.y, i.w, i.b.text, i.box, i.b.slot ?? i.b.id);
+			push(i.b.id, i.l, i.x, i.y, i.w, i.b.raw ?? i.b.text, i.box, i.b.slot ?? i.b.id);
 		}
 	for (const f of footTexts) {
 		paints.push((ctx, po) => {
@@ -709,7 +709,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				drawLaid(ctx, pl, f.x + f.w - pl.width, f.y, pl.width);
 			} else drawLaid(ctx, f.l, f.x, f.y, f.w);
 		});
-		push(f.id, f.l, f.x, f.y, f.w, f.text, { x: f.x, y: f.y, w: f.w, h: f.l.height }, f.id);
+		push(f.id, f.l, f.x, f.y, f.w, f.text, { x: f.x, y: f.y, w: f.w, h: f.l.height }, f.id, f.id === 'progress' || (f.id === 'foot-left' && d.copy['foot-left'] === undefined) ? { own: true } : {});
 	}
 	if (logo) {
 		const lb = partner ? { ...logo, w: lockH * logoRatio() } : logo;
@@ -730,7 +730,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		layers.push({ id: 'logo', kind: 'logo', box: lb, logo: { clear: logoClear(lockH), min: minLock }, can: logoCanFor(d.layout, lockH / (le.scale ?? 1), minLock) });
 		if (partner) {
 			const pb: Rect = { x: lb.x + partner.at, y: lb.y + lockH / 2 - partner.ph / 2, w: partner.pw, h: partner.ph };
-			layers.push(partner.laid ? { id: 'partner-name', kind: 'text', box: pb, ink: [pb], text: { asked: plain(d.copy['partner-name'] ?? ''), drawn: linesText(partner.laid).join(' '), size: partner.laid.size, color: C.ink, ground: [C.bg], ...(d.samples?.includes('partner-name') ? { sample: true } : {}) }, can: {} } : { id: 'partner', kind: 'picture', box: pb, can: {} });
+			layers.push(partner.laid ? { id: 'partner-name', kind: 'text', box: pb, ink: [pb], over: ['logo'], text: { asked: d.copy['partner-name'] ?? '', drawn: drawnText(partner.laid, d.copy['partner-name'] ?? ''), size: partner.laid.size, color: C.ink, ground: [C.bg], ...(d.samples?.includes('partner-name') ? { sample: true } : {}) }, can: {} } : { id: 'partner', kind: 'picture', box: pb, over: ['logo'], can: {} });
 		}
 	}
 	const paint = (ctx: Ctx, po: PaintOpts = {}) => {
@@ -749,8 +749,8 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 
 /** Text as drawn: the lines joined, in the case it was written (capitals are styling). */
 function drawnText(l: Laid, raw: string): string {
-	const got = linesText(l).join(' ');
-	return l.style.caps && got === plain(raw).toUpperCase() ? plain(raw) : got;
+	const got = linesText(l).join(' ').replace(/^“(.*)”$/, (all, inside: string) => (/^[“"]/.test(raw.trim()) ? all : inside));
+	return got === plain(raw) || (l.style.caps && got === plain(raw).toUpperCase()) ? raw.replace(/\s+/g, ' ').trim() : got;
 }
 
 const textCanFor = (layout: Layout, id: string, size: number, min?: number): Can => {

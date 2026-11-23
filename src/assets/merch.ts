@@ -113,7 +113,7 @@ export function drawItem(ctx: Ctx, item: MerchItem, req: MerchRequest = {}) {
 			keep.push({ x: b.x, y: b.y, w: f.width, h: f.height });
 			const sample = !!req.sample && !req.slots?.[l.slot] && l.slot in merchDoc().sample;
 			const drawn = linesText(f).join(' ');
-			layers.push({ id: l.slot, kind: 'text', box: { x: b.x, y: b.y, w: f.width, h: f.height }, ink: lineBoxes(f, b.x, b.y, b.w), text: { asked: plain(value), drawn: style.caps && drawn === plain(value).toUpperCase() ? plain(value) : drawn, size: f.size, color: c.ink, ground: v.ground ? [c.bg] : [], ...(sample ? { sample: true } : {}) }, can: {} });
+			layers.push({ id: l.slot, kind: 'text', box: { x: b.x, y: b.y, w: f.width, h: f.height }, ink: lineBoxes(f, b.x, b.y, b.w), text: { asked: value, drawn: drawn === plain(value) || (style.caps && drawn === plain(value).toUpperCase()) ? value : drawn, size: f.size, color: c.ink, ground: v.ground ? [c.bg] : [], ...(sample ? { sample: true } : {}), ...(req.slots?.[l.slot] === undefined && !sample ? { own: true } : {}) }, can: {} });
 		}
 	}
 	const hole = v.ground ? c.bg : CUT;

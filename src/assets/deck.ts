@@ -91,7 +91,10 @@ export function slideDesign(slide: Slide): Design {
 	add('badge', { face: 'tag', pref: sm, align: center ? 'center' : 'left' });
 	add('headline', { face: 'display', pref: head, min, gap: type === 'stat' ? 18 * u : 24 * u });
 	add('quote', { face: 'display', pref: head * 1.06, min });
-	if (type === 'quote' && copy.quote && !/^[“"]/.test(copy.quote.trim())) blocks[0]!.text = `“${copy.quote.trim()}”`;
+	if (type === 'quote' && copy.quote && !/^[“"]/.test(copy.quote.trim())) {
+		blocks[0]!.text = `“${copy.quote.trim()}”`;
+		blocks[0]!.raw = copy.quote;
+	}
 	add('attribution', { muted: true, gap: 48 * u });
 	const items = (copy.items ?? '').split('|').map((x) => x.trim()).filter(Boolean);
 	if (items.length > 6) throw new Error(`A bullets slide holds up to 6 points; it was given ${items.length}. Split it.`);
