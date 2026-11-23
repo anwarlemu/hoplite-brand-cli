@@ -7,7 +7,8 @@ import { scratch, type Ctx } from './canvas.js';
 // Pictures the asset commands take (--image, --partner): read from disk, decoded by Skia, shrunk on the long side, and
 // keyed by their bytes.
 
-export type Picture = { canvas: Canvas; width: number; height: number; key: string };
+/** `clear` pictures have see-through parts: they are placed whole, never cropped to fill. */
+export type Picture = { canvas: Canvas; width: number; height: number; key: string; clear?: boolean };
 
 const KINDS: [string, (b: Buffer) => boolean][] = [
 	['png', (b) => b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47],
@@ -25,6 +26,8 @@ export function pictureKind(data: Buffer): string | undefined {
 export async function pictureFrom(data: Buffer, max = 1000, name = 'The picture'): Promise<Picture> {
 	const kind = pictureKind(data);
 	if (!kind) throw new Error(`${name} is not a PNG, JPEG, WebP, GIF or SVG picture.`);
+	const cut = (kind === 'png' && data.lastIndexOf('IEND') < 0) || (kind === 'jpeg' && data.lastIndexOf(Buffer.from([0xff, 0xd9])) < 0) || (kind === 'webp' && data.readUInt32LE(4) + 8 > data.length);
+	if (cut) throw new Error(`${name} could not be read: the ${kind.toUpperCase()} file is cut short.`);
 	let img: Awaited<ReturnType<typeof loadImage>>;
 	try {
 		img = await loadImage(data);
@@ -42,9 +45,13 @@ export async function pictureFrom(data: Buffer, max = 1000, name = 'The picture'
 	// A file cut short decodes to nothing; a picture with nothing in it is not drawn as one.
 	const px = ctx.getImageData(0, 0, w, h).data;
 	let any = false;
-	for (let i = 3; i < px.length && !any; i += 4) any = px[i]! > 0;
+	let holes = 0;
+	for (let i = 3; i < px.length; i += 4) {
+		if (px[i]! > 0) any = true;
+		if (px[i]! < 128) holes++;
+	}
 	if (!any) throw new Error(`${name} has nothing in it: it is empty, fully transparent or damaged.`);
-	return { canvas, width: w, height: h, key: createHash('sha1').update(data).update(String(max)).digest('hex') };
+	return { canvas, width: w, height: h, clear: holes > px.length / 4 / 200, key: createHash('sha1').update(data).update(String(max)).digest('hex') };
 }
 
 /** Reads a picture from a path relative to `cwd`. */
@@ -65,3 +72,6 @@ export function pictureOf(width: number, height: number, draw: (ctx: Ctx) => voi
 	draw(ctx);
 	return { canvas, width, height, key: `drawn:${key}` };
 }
+
+/** The scale a picture is drawn at in a box: filling it, or whole inside it when it has see-through parts. */
+export const fillOf = (p: Picture, w: number, h: number) => (p.clear ? Math.min : Math.max)(w / p.width, h / p.height);

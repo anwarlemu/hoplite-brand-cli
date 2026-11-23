@@ -1,7 +1,7 @@
 import { brandFonts, scratch, tokenAlpha, type Ctx, type Fonts } from './canvas.js';
 import { drawLogo, drawMark, logoDoc, logoRatio, markRatio } from './logo.js';
 import { colorsOf, frameOf, imageDoc, unitOf, type Anchor, type Colors, type Design, type DrawnLayer, type LayerEdit, type Layout, type Rect, type SizeDoc } from './og.js';
-import type { Picture } from './picture.js';
+import { fillOf, type Picture } from './picture.js';
 import { drawBar, drawCorners, drawCube, drawFade, drawGlobe, drawGrain, drawNode, drawRules, hexPill, type Motion } from './scene.js';
 import { assertCovered, drawLaid, lay, lineBoxes, linesText, plain, type Laid, type TextStyle } from './text.js';
 
@@ -159,7 +159,7 @@ function modesOf(d: Design): ('whole' | 'above' | 'beside')[] {
 	const p = imageDoc().sizes[d.size]?.profile;
 	if (!p || CENTERED.includes(d.layout)) return ['whole'];
 	const { area } = safeOf(d);
-	if ((d.layout === 'globe' || d.layout === 'cube') && (p[1] - area.y) / area.h > 0.6) return ['above', 'beside'];
+	if ((d.layout === 'globe' || d.layout === 'cube') && (p[1] - area.y) / area.h > 0.5) return ['above', 'beside'];
 	return ['beside'];
 }
 
@@ -244,7 +244,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			// A right-aligned line ends at its last letter, not after that letter's tracking.
 			const tail = side === 'right' ? (l!.style.tracking ?? 0) * size : 0;
 			const w = l!.width;
-			const x = side === 'left' ? fx0 : side === 'right' ? fx1 - w + tail : (fx0 + fx1) / 2 - w / 2;
+			const x = side === 'left' ? fx0 : side === 'right' ? fx1 - w + tail : S.x + S.w / 2 - (w - ((l!.style.tracking ?? 0) * size)) / 2;
 			footTexts.push({ id, l: l!, x: x + (E(id).dx ?? 0) * W, y: bottom - l!.height + (E(id).dy ?? 0) * H, w, text });
 		}
 		if (footTexts.length) footTop = Math.min(...footTexts.map((f) => bottom - f.l.height)) - gap * 0.8;
@@ -375,7 +375,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		art = () => {
 			const p = pic!;
 			paints.push((ctx) => {
-				const f = Math.max(b.w / p.width, b.h / p.height);
+				const f = fillOf(p, b.w, b.h);
 				ctx.save();
 				ctx.beginPath();
 				ctx.rect(b.x, b.y, b.w, b.h);

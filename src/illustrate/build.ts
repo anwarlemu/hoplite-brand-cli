@@ -3,7 +3,7 @@ import { pkgPath } from '../lib/paths.js';
 import { unknownName } from '../lib/names.js';
 import { brandFonts, surface, toPng, toSvg, tokenAlpha, type Ctx } from '../assets/canvas.js';
 import { colorsOf } from '../assets/og.js';
-import type { Picture } from '../assets/picture.js';
+import { fillOf, type Picture } from '../assets/picture.js';
 import type { DrawnLayer } from '../assets/og.js';
 import { assertCovered, setFont } from '../assets/text.js';
 import { CUT, drawCorners, drawCube, drawFade, drawGlobe, drawLoader, drawNode, drawRules } from '../assets/scene.js';
@@ -88,7 +88,7 @@ export function drawSubject(ctx: Ctx, subject: string, st: Settings, picture?: P
 			if (!picture) throw new Error('The window subject frames a picture: pass --image <file>.');
 			const inset = S * 0.075;
 			const box = { x: inset * 1.6, y: inset * 1.6, w: W - inset * 3.2, h: H - inset * 3.2 };
-			const k = Math.max(box.w / picture.width, box.h / picture.height);
+			const k = fillOf(picture, box.w, box.h);
 			ctx.save();
 			ctx.beginPath();
 			ctx.rect(box.x, box.y, box.w, box.h);

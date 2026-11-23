@@ -6,7 +6,7 @@ import type { DrawnLayer } from './og.js';
 import { pick } from './io.js';
 import { drawLogo, drawMark, logoDoc, logoRatio, markRatio } from './logo.js';
 import { colorsOf, type Colors } from './og.js';
-import type { Picture } from './picture.js';
+import { fillOf, type Picture } from './picture.js';
 import { CUT, drawCorners, drawCube, drawFade, drawGlobe, drawRules, hexPill, type Rect } from './scene.js';
 import { drawLaid, fit, lineBoxes, linesText, plain } from './text.js';
 
@@ -108,7 +108,7 @@ export function drawItem(ctx: Ctx, item: MerchItem, req: MerchRequest = {}) {
 			const value = slots[l.slot] ?? '';
 			if (!value.trim()) continue;
 			const style = l.face === 'mono' ? { family: fonts.mono, weight: 400, size: l.size * PX_PER_IN, tracking: 0.08, leading: 1.4, color: c.ink, caps: true } : { family: fonts.display, weight: 300, size: l.size * PX_PER_IN, tracking: 0, leading: 1.16, color: c.ink, accent: c.node, balance: true };
-			const f = fit(scratch(8, 8).ctx, value, style, b.w, l.maxLines ?? 9, l.face === 'mono' ? 0.6 : 0.36, `${item.id} ${l.slot}`, l.face === 'mono' ? Infinity : b.h);
+			const f = fit(scratch(8, 8).ctx, value, style, b.w, l.maxLines ?? 99, l.face === 'mono' ? 0.6 : 0.36, `${item.id} ${l.slot}`, l.face === 'mono' ? Infinity : b.h);
 			texts.push({ f, box: b });
 			keep.push({ x: b.x, y: b.y, w: f.width, h: f.height });
 			const sample = !!req.sample && !req.slots?.[l.slot] && l.slot in merchDoc().sample;
@@ -133,7 +133,7 @@ export function drawItem(ctx: Ctx, item: MerchItem, req: MerchRequest = {}) {
 				const p = req.picture;
 				const inset = 0.6 * PX_PER_IN;
 				const r: Rect = { x: b.x + inset * 2.6, y: b.y + inset, w: b.w - inset * 4.2, h: b.h - inset * 2 };
-				const k = Math.max(r.w / p.width, r.h / p.height);
+				const k = fillOf(p, r.w, r.h);
 				ctx.save();
 				ctx.beginPath();
 				ctx.rect(r.x, r.y, r.w, r.h);

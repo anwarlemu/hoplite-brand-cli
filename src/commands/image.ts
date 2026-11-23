@@ -123,7 +123,7 @@ function inputOf(doc: Record<string, unknown>, name: string, extra: string[] = [
 /** `png,svg`, `both`, or one format. */
 export function formatsFrom(value: unknown, fallback: Format[], allowed: Format[] = FORMATS): Format[] {
 	if (value === undefined) return fallback;
-	const out = String(value).split(',').map((f) => f.trim().toLowerCase()).filter(Boolean).flatMap((f) => (f === 'both' ? (['png', 'svg'] as Format[]) : f === 'jpeg' ? (['jpg'] as Format[]) : [pick('format', f, allowed)]));
+	const out = String(value).split(',').map((f) => f.trim().toLowerCase()).filter(Boolean).flatMap((f) => (f === 'both' ? (['png', 'svg'] as Format[]) : f === 'all' ? allowed : f === 'jpeg' ? (['jpg'] as Format[]) : [pick('format', f, allowed)]));
 	if (!out.length) throw new Error(`--format takes ${allowed.join(', ')}.`);
 	return [...new Set(out)];
 }
