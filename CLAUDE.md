@@ -48,6 +48,11 @@ npm run ci           # build, limits, registry, tests; must pass before you push
 - `src/install/`: the brand stylesheet and fonts, contract, hooks (Claude Code, Codex, Cursor), pre-commit.
 - `src/plan/`: the task queue (`state.json` in the app), element detection and `look` output.
 - `src/check/`: the value check (rules.ts), used by hooks, pre-commit and `check`.
+- `src/assets/`: the drawing engine. `compose.ts` lays a design out around its words (safe areas, type floors, drawings
+  in the room that is left, layer edits) and reports the layers it drew; `og.ts`/`image.ts` (images), `deck.ts`,
+  `merch.ts`, `video.ts` and `src/illustrate/` use it or the same drawings (`scene.ts`). `svg.ts` records drawings as SVG.
+- `src/design/`: the shared design core, the same bytes in every brand's repo (never fork it); `adapter.ts` and
+  `plain.ts` are ours. `test/design/core.test.ts` and `conformance.ts` are shared too.
 - `src/review/`, `src/hooks/`, `src/commands/`.
 
 ## Rules

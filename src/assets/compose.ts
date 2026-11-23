@@ -156,13 +156,14 @@ function settle(d: Design, pics: Pictures, base?: Base): { plan: Plan; base: Bas
 	throw new TooLong(`The ${widest.b.id} does not fit ${where}${widest.w.length > 14 ? `: "${widest.w}" is wider than its column at the smallest readable size` : ` with the rest (${texts.map((b) => b.id).join(', ')})`}. Shorten it or use a larger size.`);
 }
 
-function search(d: Design, pics: Pictures, base?: Base): { plan: Plan; base: Base } | null {
+function search(d: Design, pics: Pictures, base?: Base, loose = false): { plan: Plan; base: Base } | null {
 	const modes = modesOf(d);
 	for (let s = 1; s > 0.28; s -= 0.04) for (const mode of modes) for (const wide of [0, 1, 2]) {
-		const r = layout(d, pics, { s: Math.round(s * 100) / 100, mode, wide }, base);
+		const r = layout(d, pics, { s: Math.round(s * 100) / 100, mode, wide, loose }, base);
 		if (r) return r;
 	}
-	return null;
+	// Words a person moved may sit anywhere (the check says where they may not); the layout is looked for first.
+	return !loose && (Object.values(d.edits).some((e) => e.dx || e.dy) || Object.keys(d.place).length > 0) ? search(d, pics, base, true) : null;
 }
 
 /** On a size with a profile picture lower left: words above it, or the whole layout beside it. */
@@ -174,7 +175,7 @@ function modesOf(d: Design): ('whole' | 'above' | 'beside')[] {
 	return ['beside'];
 }
 
-type Try = { s: number; mode: 'whole' | 'above' | 'beside'; wide: number };
+type Try = { s: number; mode: 'whole' | 'above' | 'beside'; wide: number; loose: boolean };
 
 let probe: Ctx | undefined;
 
@@ -490,7 +491,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 	};
 
 	const fitsStack = (s: Stack, limit: number, xMax = x1) => s.items.every((i) => i.box.w === 0 || (i.box.y + i.box.h <= limit + 0.5 && i.box.x >= S.x - 0.5 && rightOf(i.box) <= xMax + 0.5 && i.box.y >= S.y - 0.5 && !safe.avoid.some((a) => lineBoxes(i.l, i.x, i.y, i.w).some((r) => meet(r, a)))));
-	const moved = Object.values(d.edits).some((e) => e.dx || e.dy) || Object.keys(d.place).length > 0;
+	const moved = t.loose;
 	const ok = (s: Stack | null, limit: number, xMax = x1): s is Stack => !!s && (moved || fitsStack(s, limit, xMax));
 	const profileLimit = (s: Stack, limit: number) => (profile && t.mode === 'above' && s.items.some((i) => i.box.x < profile[0] + profile[2]) ? Math.min(limit, profile[1] - gap * 0.4) : limit);
 
@@ -598,7 +599,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			break;
 		}
 		case 'banner': {
-			const top = S.y + Math.max(inset * 0.6, gap * 0.6);
+			const top = Math.max(S.y + Math.max(inset * 0.6, gap * 0.6), keepLogo && portrait && logo!.y < S.y + S.h / 2 ? bottomOf(keepLogo) : 0);
 			if (portrait) {
 				stack = build(x0, 0, cw);
 				if (!stack) return null;
@@ -623,7 +624,12 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			stack = moveStack(stack, top + Math.max(0, he.anchor?.startsWith('top') ? 0 : he.anchor?.startsWith('bottom') ? free : free / 2));
 			if (!ok(stack, bottom)) return null;
 			const r: Rect = { x: blocks.length ? ax : x0, y: S.y + gap * 0.4, w: blocks.length ? artW : cw, h: footY - S.y - gap * 0.8 };
-			if (pic ? !picture(r) : artOn && !whole('globe', r, 0.92)) return null;
+			if (keepLogo && logo!.y < S.y + S.h / 2 && meet(keepLogo, r)) {
+				const b = bottomOf(r);
+				r.y = bottomOf(keepLogo);
+				r.h = b - r.y;
+			}
+			if (pic ? !picture(r) : artOn && !whole('globe', r, 0.87)) return null;
 			break;
 		}
 		case 'plain': {

@@ -1,0 +1,157 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createCanvas } from '@napi-rs/canvas';
+import { afterAll, describe, expect, it } from 'vitest';
+import { pixelsOf, surface } from '../../src/assets/canvas.js';
+import { compose, safeOf, smallest } from '../../src/assets/compose.js';
+import { renderSlide, slideTypes } from '../../src/assets/deck.js';
+import { designOf, imageSizes, renderDesign, sizesOf } from '../../src/assets/image.js';
+import { colorsOf, TEMPLATES } from '../../src/assets/og.js';
+import { pictureFrom } from '../../src/assets/picture.js';
+import { plain, wordsOf } from '../../src/assets/text.js';
+import { PLATFORMS } from '../../src/design/platforms.js';
+import { buildIllustration } from '../../src/illustrate/build.js';
+
+// What this brand's engine promises beside the shared conformance suite.
+
+const tmp = mkdtempSync(join(tmpdir(), 'hop-design-'));
+afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+const bin = join(__dirname, '..', '..', 'bin.js');
+const run = (args: string[]) => spawnSync('node', [bin, ...args], { cwd: tmp, encoding: 'utf8' });
+const LONG = 'Everything your agents need to search, buy and reply in one place';
+const copyFor = (t: string, headline = LONG) => ({ ...(t === 'logo' ? {} : { headline }), ...(t === 'partner' ? { 'partner-name': 'Acme' } : {}) });
+
+describe('images', () => {
+	it('draw the shared platform sizes at their pixels, out of what each platform covers', () => {
+		const ids = imageSizes();
+		for (const p of PLATFORMS) {
+			const s = ids.find((x) => x.id === p.id)!;
+			expect(s, p.id).toMatchObject({ width: p.width, height: p.height });
+			const { area, avoid } = safeOf({ size: p.id, w: p.width, h: p.height });
+			for (const z of p.avoid) {
+				// Every covered zone is outside our safe area or inside a box we keep clear.
+				const r = { x: z.rect.x * p.width, y: z.rect.y * p.height, w: z.rect.w * p.width, h: z.rect.h * p.height };
+				const outside = r.x + r.w <= area.x + 1 || r.x >= area.x + area.w - 1 || r.y + r.h <= area.y + 1 || r.y >= area.y + area.h - 1;
+				const kept = avoid.some((a) => a.x <= r.x + 1 && a.y <= r.y + 1 && a.x + a.w >= r.x + r.w - 1 && a.y + a.h >= r.y + r.h - 1);
+				expect(outside || kept, `${p.id}: ${z.name}`).toBe(true);
+			}
+			expect(smallest({ size: p.id, w: p.width, h: p.height }), p.id).toBeGreaterThanOrEqual((8 * p.width) / p.shown);
+		}
+	});
+
+	it('draw every word of a long headline at every size, or say how much fits', () => {
+		for (const t of TEMPLATES)
+			for (const size of sizesOf(t).filter((s) => s !== 'avatar')) {
+				const head = compose(designOf({ template: t, size, set: copyFor(t) })).layers.find((l) => l.id === 'headline');
+				if (t !== 'logo') expect(head?.text?.drawn, `${t} ${size}`).toBe(LONG);
+			}
+		expect(() => compose(designOf({ template: 'globe', size: 'x-banner', set: { headline: `${LONG} `.repeat(6) } }))).toThrow(/headline is too long for globe at x-banner: \d+ characters, and about \d+ fit/);
+	});
+
+	it('draw nothing that was not passed, and fill slots only with sample', () => {
+		for (const t of TEMPLATES) {
+			const texts = compose(designOf({ template: t, set: t === 'partner' ? { 'partner-name': 'Acme' } : {} })).layers.filter((l) => l.text && !l.text.own && l.id !== 'partner-name');
+			expect(texts.map((l) => l.id), t).toEqual([]);
+			const sample = compose(designOf({ template: t, set: { sample: true } })).layers.filter((l) => l.text && !l.text.own);
+			expect(sample.every((l) => l.text!.sample || l.id === 'progress'), t).toBe(true);
+		}
+		expect(() => designOf({ template: 'logo', set: { headline: 'Hi' } })).toThrow(/no place for --headline/);
+		expect(() => designOf({ template: 'partner' })).toThrow(/needs --partner-name/);
+	});
+
+	it('refuse letters the brand faces do not have', () => {
+		for (const [text, ch] of [['Ship it 🚀', '🚀'], ['Привет', 'П'], ['エージェント', 'エ']] as const) expect(() => compose(designOf({ template: 'globe', set: { headline: text } }))).toThrow(ch);
+		expect(compose(designOf({ template: 'globe', set: { headline: 'Façade, Łódź & “señor”' } })).layers.find((l) => l.id === 'headline')?.text?.drawn).toBe('Façade, Łódź & “señor”');
+	});
+
+	it('keep stars that are not marks, and punctuation beside a marked word', () => {
+		expect(plain('5 * 3 = 15')).toBe('5 * 3 = 15');
+		expect(plain('What it *needs*.')).toBe('What it needs.');
+		expect(wordsOf('*needs*.')[0]).toHaveLength(1);
+		expect(plain('\\*real\\*')).toBe('*real*');
+	});
+
+	it('fade a dome into the ground before its foot', () => {
+		// Without grain, the last rows above the foot rule hold only the ground between the rules.
+		const d = designOf({ template: 'horizon', size: 'og', set: { headline: 'Agents, at work', grain: 0, 'foot-left': '' } });
+		const plan = compose(d);
+		const s = surface(1200, 630);
+		plan.paint(s.ctx);
+		const { data } = pixelsOf(s);
+		const bg = colorsOf('light').bg;
+		const want = [1, 3, 5].map((i) => Number.parseInt(bg.slice(i, i + 2), 16));
+		const art = plan.layers.find((l) => l.id === 'art')!;
+		const foot = Math.round(Math.max(...art.ink!.map((r) => r.y + r.h)));
+		for (let x = 0; x < 1200; x++) for (const y of [foot - 2, foot - 1]) for (let c = 0; c < 3; c++) expect(Math.abs(data[(y * 1200 + x) * 4 + c]! - want[c]!)).toBeLessThanOrEqual(10);
+	});
+
+	it('write small SVGs with dashes as strokes', () => {
+		for (const t of TEMPLATES) {
+			const svg = renderDesign(designOf({ template: t, set: copyFor(t) }), {}, { png: false, svg: true }).svg!;
+			expect(svg.length, t).toBeLessThan(90_000);
+			expect(svg).not.toContain('NaN');
+			if (t !== 'loader') expect(svg).toContain('stroke-dasharray');
+		}
+	});
+
+	it('refuse damaged and empty pictures, and place a see-through one whole', async () => {
+		const c = createCanvas(60, 40);
+		c.getContext('2d').fillRect(20, 10, 20, 20);
+		const png = c.toBuffer('image/png');
+		expect((await pictureFrom(png)).clear).toBe(true);
+		await expect(pictureFrom(png.subarray(0, png.length - 20))).rejects.toThrow(/cut short/);
+		await expect(pictureFrom(createCanvas(10, 10).toBuffer('image/png'))).rejects.toThrow(/nothing in it/);
+		await expect(pictureFrom(Buffer.from('hello there, not a picture'))).rejects.toThrow(/is not a PNG/);
+	});
+
+	it('write several sizes, every format, and a numbered carousel', () => {
+		const r = run(['image', 'globe', '--headline', 'Hi', '--size', 'og,square', '--format', 'png,jpg,webp,pdf,svg', '--out', 'many', '--json']);
+		expect(r.status, r.stderr).toBe(0);
+		expect(JSON.parse(r.stdout).files).toHaveLength(10);
+		writeFileSync(join(tmp, 'c.json'), JSON.stringify({ size: 'square', slides: [{ headline: 'One' }, { template: 'cube', headline: 'Two' }] }));
+		const k = run(['image', '--carousel', 'c.json', '--format', 'svg', '--out', 'car', '--json']);
+		expect(k.status, k.stderr + k.stdout).toBe(0);
+		expect(JSON.parse(k.stdout).files).toHaveLength(2);
+		const bad = run(['image', 'globe', '--headline', `${LONG} `.repeat(9), '--size', 'og,x-banner', '--out', 'none']);
+		expect(bad.status).toBe(1);
+	});
+});
+
+describe('slides and illustrations', () => {
+	it('need their own words, and draw them whole', () => {
+		for (const t of slideTypes()) {
+			const r = renderSlide({ type: t, sample: true }, { png: false, svg: true });
+			for (const l of r.layers.filter((l) => l.text)) expect(l.text!.drawn, `${t} ${l.id}`).toBe(l.text!.asked);
+		}
+		expect(() => renderSlide({ type: 'cover' })).toThrow(/needs "headline"/);
+		expect(renderSlide({ type: 'quote', title: 'We ship' }, { png: false, svg: true }).layers.find((l) => l.id === 'quote')?.text?.drawn).toBe('We ship');
+	});
+
+	it('draw no label or figure that was not passed, and fade a dome on no ground with a mask', () => {
+		expect(buildIllustration({ subject: 'loader', scale: 1 }).layers.filter((l) => l.text)).toEqual([]);
+		expect(buildIllustration({ subject: 'dome', settings: { palette: 'transparent' }, scale: 1 }).svg).toContain('<mask');
+	});
+});
+
+describe('the command', () => {
+	it('leaves the file as it was when a request is off brand', () => {
+		expect(run(['design', 'new', 'globe', '--size', 'x-banner', '--headline', 'Agents, at work', '-o', 'b']).status).toBe(0);
+		const before = readFileSync(join(tmp, 'b.design.json'), 'utf8');
+		for (const ask of ['make it purple', 'use comic sans', 'add a drop shadow', 'stretch the logo']) {
+			expect(run(['design', 'revise', 'b', ask]).status, ask).toBe(1);
+			expect(readFileSync(join(tmp, 'b.design.json'), 'utf8')).toBe(before);
+		}
+		expect(run(['design', 'edit', 'b', '--layer', 'headline.scale=3']).stderr).toContain('0.5 to 2');
+		const r = run(['design', 'revise', 'b', 'logo top right, darker theme', '--json']);
+		expect(JSON.parse(r.stdout)).toMatchObject({ ok: true, check: { errors: 0 } });
+	});
+
+	it('is in the manifest with its templates, layers, phrases and rules', () => {
+		const doc = JSON.parse(run(['manifest', '--json']).stdout);
+		expect(doc.commands.map((c: { name: string }) => c.name)).toContain('design');
+		expect(doc.design.templates.map((t: { id: string }) => t.id)).toEqual(expect.arrayContaining(['globe', 'slide-cover', 'poster', 'illustration-globe', 'video-loader']));
+		expect(doc.design.rules.length).toBeGreaterThan(8);
+	});
+});

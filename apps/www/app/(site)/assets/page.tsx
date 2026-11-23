@@ -8,7 +8,8 @@ const BIN = "npx hoplite-ds";
 
 const COMMANDS: [string, string][] = [
   ["manifest --json", "Every command, flag, template, size, theme, slide, video, merch item, subject and lockup. Start here; an unknown name exits 1 with the closest match."],
-  ["image <template>", "Share images and social posts: globe, cube, horizon, banner, loader, logo, partner. Every size of the brand's social tool and the social set; PNG and SVG; --image puts any picture in the drawing's place."],
+  ["image <template>", "Share images and social posts: globe, cube, horizon, banner, loader, logo, partner. Only the copy you pass is drawn, whole. Every platform size, several at once (--size og,story) or a numbered carousel; PNG, SVG, JPEG, WebP and PDF; --image puts any picture in the drawing's place."],
+  ["design <command>", "Make a picture and revise it until it is right. See Designs."],
   ["deck", "Slides at 1920 by 1080 from a JSON file or flags (cover, section, statement, bullets, stat, quote, image, end): a PNG per slide and one PDF."],
   ["video <template>", "Motion pieces at square, vertical and landscape that move as the website moves: marching dashes, nodes turning a sixth of a turn, the loader on the upload curve. MP4 and WebM through ffmpeg; --still writes one frame."],
   ["merch <item>", "Print files only: SVG at physical size and 300 dpi PNG with bleed and safe area; the sticker carries its hexagon die line. Sizes are common vendor conventions: confirm with the vendor."],
@@ -32,8 +33,11 @@ export default function AssetsPage() {
         <Section title="Share images" description="Link previews at 1200 by 630 in the light, night and black themes. *A phrase* in the headline takes the orange.">
           <Gallery items={examples.image} columns="sm:grid-cols-2 lg:grid-cols-3" bin={BIN} />
         </Section>
-        <Section title="Social posts" description="--size square, portrait, story, landscape, x-banner, linkedin-banner and every size the social tool offers; --size social writes the whole set.">
+        <Section title="Social posts" description="--size square, portrait, story, landscape, x-banner, linkedin, linkedin-banner, linkedin-page, youtube, youtube-thumbnail, email, avatar or custom; words and the logo keep out of what each platform covers.">
           <Gallery items={examples.social} columns="grid-cols-2 lg:grid-cols-3" bin={BIN} />
+        </Section>
+        <Section title="Carousels" description="Several square or portrait images from one JSON file, alike and numbered.">
+          <Gallery items={examples.carousel} columns="grid-cols-2 lg:grid-cols-3" bin={BIN} />
         </Section>
         <Section title="Deck" description="Each slide type is laid out from one of the image templates at 1920 by 1080. A JSON file of slides writes a PNG each and one PDF.">
           <Gallery items={examples.deck} columns="sm:grid-cols-2" bin={BIN} />

@@ -2,7 +2,7 @@
 // slides, merch, illustrations and a still of each motion piece, plus one short MP4 when ffmpeg is installed.
 // usage: node scripts/build-assets-docs.mjs   (writes apps/www/public/assets-examples/ and its examples.json)
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -10,7 +10,7 @@ const out = join(root, 'apps', 'www', 'public', 'assets-examples');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const cli = (args) => JSON.parse(execFileSync('node', [join(root, 'bin.js'), ...args, '--json'], { cwd: out, encoding: 'utf8', maxBuffer: 1 << 26 }));
-const ex = { image: [], social: [], deck: [], merch: [], illustrate: [], video: [] };
+const ex = { image: [], social: [], deck: [], merch: [], illustrate: [], video: [], design: [], carousel: [] };
 const add = (group, id, command, file, width, height) => ex[group].push({ id, command, src: `/assets-examples/${file}`, width, height });
 
 // Copy is passed, as a person passes it; nothing is drawn that is not. The sample copy of brand/assets/image.json.
@@ -46,6 +46,41 @@ for (const [v, size, theme] of [['globe', 'landscape', 'night'], ['cube', 'lands
 	cli(['video', v, '--size', size, '--theme', theme, '--sample', '--still', '2', '--out', file]);
 	add('video', v, `video ${v} --size ${size} --theme ${theme} --sample`, file, 1920, 1080);
 }
+// A design, revised: each step as it was drawn, the command that made it, and one that was refused.
+mkdirSync(join(out, 'design'), { recursive: true });
+const design = (args) => {
+	const r = spawnSync('node', [join(root, 'bin.js'), 'design', ...args], { cwd: join(out, 'design'), encoding: 'utf8' });
+	return { ok: r.status === 0, text: (r.stdout || r.stderr).trim() };
+};
+const steps = [
+	['new', 'globe', '--size', 'x-banner', '--headline', 'A workstation for your army of coding agents', '-o', 'banner'],
+	['revise', 'banner', 'bigger headline'],
+	['revise', 'banner', 'darker theme, logo top right'],
+	['revise', 'banner', 'change the headline to "A workstation for an army of *coding agents*"'],
+	['edit', 'banner', '--set', 'body=Every agent gets its own branch.'],
+	['edit', 'banner', '--template', 'cube'],
+	['undo', 'banner'],
+];
+for (const [i, args] of steps.entries()) {
+	const r = design(args);
+	if (!r.ok) throw new Error(`design ${args.join(' ')}: ${r.text}`);
+	const file = `design/step-${i + 1}.png`;
+	copyFileSync(join(out, 'design', 'banner.png'), join(out, file));
+	add('design', `step ${i + 1}`, `design ${shown(args)}`, file, 1500, 500);
+}
+const refused = ['revise', 'banner', 'make it purple with comic sans'];
+const no = design(refused);
+if (no.ok) throw new Error('An off-brand request was not refused.');
+ex.refused = { command: `design ${shown(refused)}`, text: no.text.split('\n').slice(0, 2).join('\n') };
+design(['sizes', 'banner', '--to', 'og,square,story,x-banner']);
+for (const [size, w, h] of [['og', 1200, 630], ['square', 1080, 1080], ['story', 1080, 1920]]) {
+	copyFileSync(join(out, 'design', `banner-${size}.png`), join(out, 'design', `size-${size}.png`));
+	add('design', `size ${size}`, `design sizes banner --to ${size}`, `design/size-${size}.png`, w, h);
+}
+for (const f of readdirSync(join(out, 'design'))) if (!/^(step|size)-/.test(f)) rmSync(join(out, 'design', f));
+writeFileSync(join(out, 'carousel.json'), JSON.stringify({ template: 'globe', size: 'square', theme: 'light', slides: [{ headline: 'An orchestrator plans the work.' }, { template: 'cube', headline: 'Every agent gets its own sandbox.' }, { template: 'horizon', headline: 'You review the pull request.' }] }));
+for (const f of cli(['image', '--carousel', 'carousel.json', '--format', 'png', '--out', 'carousel']).files) add('carousel', f.path, 'image --carousel carousel.json', f.path, f.width, f.height);
+rmSync(join(out, 'carousel.json'));
 if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0) {
 	cli(['video', 'globe', '--size', 'landscape', '--theme', 'night', '--sample', '--format', 'mp4', '--fps', '24', '--out', '.']);
 	ex.loopVideo = '/assets-examples/globe-landscape-night.mp4';

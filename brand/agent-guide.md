@@ -80,13 +80,25 @@ The component reference states its source. `{{registryHost}}/r/audit.json` recor
 
 Start with `{{cli}} manifest --json` (alias `describe`): it lists every asset command, template, size, slot, theme, slide, video, merch item, illustration subject, lockup and rule. An unknown name exits 1 and names the closest one; nothing substitutes a nearby value. Every command takes `--list` and `--json`, and the same inputs always write the same bytes.
 
-- Share images and social posts: `{{cli}} image <globe|cube|horizon|banner|loader|logo|partner>` with copy by slot (`--headline`, `--note`, `--note2`, `--foot-left`, `--foot-right`, `--partner-name`, `--progress`) or an `--input` JSON file. `--size` takes any of the brand tool's sizes, `custom` with `--width` and `--height`, or `social` for the whole social set (og, square, portrait, story, landscape, X and LinkedIn banners). `--theme light|night|black`. `*A phrase*` in the headline takes the orange. `--image` puts the user's picture in the drawing's place. PNG and SVG.
-- Slides: `{{cli}} deck --input deck.json` (`{ "slides": [ { "type": "cover", "title": "..." } ] }`) writes a PNG per slide and one PDF; types are cover, section, statement, bullets, stat, quote, image and end.
+- Share images and social posts: `{{cli}} image <globe|cube|horizon|banner|loader|logo|partner>` with copy by slot (`--headline`, `--body`, `--note2`, `--badge`, `--number`, `--foot-left`, `--foot-right`, `--partner-name`, `--progress`) or an `--input` JSON file. Only the copy you pass is drawn (`--sample` fills in sample copy on purpose), and it is drawn whole: copy that does not fit exits 1 and says how much does. `--size` takes a platform size (og, square, portrait, story, landscape, x-banner, linkedin, linkedin-banner, linkedin-page, youtube, youtube-thumbnail, email, avatar), several (`og,story`), `all`, `social` or `custom` with `--width` and `--height`; words and the logo keep out of what the platform covers. `--theme light|night|black`. `*A phrase*` in the headline takes the orange. `--image` puts the user's picture in the drawing's place. `--format png,svg,jpg,webp,pdf`. `--carousel file.json` writes several numbered images. Copy in letters the brand's faces do not have (other scripts, emoji) is refused.
+- Slides: `{{cli}} deck --input deck.json` (`{ "slides": [ { "type": "cover", "title": "..." } ] }`) writes a PNG per slide and one PDF; types are cover, section, statement, bullets, stat, quote, image and end. Slots are drawn only when passed; `headline` (or `title`) is needed on most.
 - Motion: `{{cli}} video <globe|cube|horizon|loader|logo> --size square|vertical|landscape` writes MP4 and WebM through ffmpeg (PNG frames without it); `--still <seconds>` writes one frame for a poster or reduced motion.
 - Print: `{{cli}} merch <item> --variant <id>` writes print files at real size with bleed and safe area; sizes are vendor conventions to confirm. Only the approved lockups and token colors are used.
 - Illustrations: `{{cli}} illustrate <globe|dome|cube|node|loader>` or `--image <file>`; the rules are in `brand/illustration.md`. SVG keeps every line a vector path.
 - Figma: `{{cli}} figma tokens | push | pull | check` writes files and prints the Figma MCP calls in order; the CLI never calls Figma itself.
 - Never put third-party logos, real people's names or real testimonials in an asset: use Acme and a role ("Head of engineering, Acme"), or the user's own files through `--image` and `--partner`.
+
+## Revising a design
+
+When the person will want changes (a banner, a post, a slide), work on a design file instead of a one-off image:
+
+1. Make it: `{{cli}} design new globe --size x-banner --headline "..." -o banner` writes banner.design.json and banner.png. `{{cli}} design templates` lists what a design can start from.
+2. Look at the PNG yourself before showing it.
+3. Change it: `{{cli}} design revise banner "bigger headline, logo top right, darker theme"` takes plain words (no model; a part it does not understand changes nothing and lists what it can do), or `{{cli}} design edit banner --set headline="..." --layer art.scale=0.8 --layer headline.dx=0.03 --hide rules --theme night --size story --template cube --seed 5` makes exact changes. Switching size or template keeps the copy. `{{cli}} design show banner` lists every layer and its range. If you reason about what the person meant, use `edit`.
+4. Check it: every write is checked and an error changes nothing. Composition rules (`overlap`, `safe-area`, `cut`, `small-text`) can be accepted with `--allow <rule>` when the person asks for that; color, contrast, type, the logo and whole words never can.
+5. Repeat until the person is happy. `undo`, `redo`, `history`, `variants --by theme|seed|template` (one labeled sheet), `sizes --to og,story`, `compare a b` and `render --format png,svg,jpg,webp,pdf --scale 2` do the rest.
+
+Never edit the PNG or SVG by hand, and never write colors, fonts or effects into the file: the engine draws only the brand's. Print files, illustrations and videos (`design new poster`, `illustration-globe`, `video-loader`) take copy, theme, option, size and seed edits.
 
 ## Verify before finishing
 

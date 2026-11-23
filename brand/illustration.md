@@ -23,7 +23,8 @@ drawing functions in src/assets/scene.ts). Every rule below names where it comes
 7. A picture is never redrawn in the style: it goes in a square window, darkened with bg-dark when asked (the tool's
    window shade for the brand's aerials), framed with the website's 16px corner ticks (.ds-corners) inside the dashed
    rules. Source: draw.ts `drawWindow`, brand/site.css `.ds-corners`, scene.ts `drawRules`.
-8. Nothing is rounded, glowing, shaded or gradient; no drop shadows. Source: brand/principles.md, ASSUMPTIONS.md 3.
+8. Nothing is rounded, glowing, shaded or gradient; no drop shadows. The one exception is an edge: a dome that runs off
+   its image fades into the ground (or to nothing, on no ground) instead of stopping hard; its nodes stay whole. Source: brand/principles.md, ASSUMPTIONS.md 3.
 9. Grounds are the image themes (light, night, black) or none (transparent): on no ground the node's hole stays open.
 10. In motion, dashes march along their lines at a constant speed and nodes turn a sixth of a turn and rest; nothing
     else moves. Source: the website's hero-globe-march (8s linear) and hs-odin (60deg on cubic-bezier(.45,0,.2,1)).
@@ -31,5 +32,5 @@ drawing functions in src/assets/scene.ts). Every rule below names where it comes
 ## Output
 
 SVG keeps every line and node a vector shape: the line drawings are written as native SVG paths (a dashed line is one
-path with stroke-dasharray), so they open editable in Figma or Illustrator. The loader (its label is text) and the
-window (a picture) go through Skia's SVG backend with text as outlines. PNG is drawn at 2x by default.
+path with stroke-dasharray), so they open editable in Figma or Illustrator. Text is written as outlines and a
+picture as an embedded image. PNG is drawn at 2x by default.

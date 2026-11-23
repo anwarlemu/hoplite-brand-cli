@@ -31,3 +31,8 @@ Each is in force today; each names where it lives, so a change is one edit.
 12. Review passes at 7 on every score. `brand/brand.json`.
 13. The repository is public (the owner's choice), so installs from `#release` need no token. It holds copies of the
     website's public stylesheets as reference material.
+14. The brand publishes no logo clear space or smallest size. Assets use the lockup's own gap between the mark and the
+    wordmark as clear space and the website header's 24 px lockup (on a 1200 px wide image) as the smallest. `brand/assets/logo.json`.
+15. Notes and labels start at 9.5 px at the width an image is usually seen at; the social tool's 11 px of 630 does not
+    read in a feed. The dome fades before the foot and at the sides; the cube and the header's globe are drawn whole.
+16. Copy in scripts the brand's faces do not have, and emoji, is refused in assets rather than set in another typeface.

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenTextIcon, FigmaLogoIcon, ImagesIcon, ListIcon, MagnifyingGlassIcon, PaletteIcon, PenNibIcon, SquaresFourIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { BookOpenTextIcon, FigmaLogoIcon, ImagesIcon, ListIcon, MagnifyingGlassIcon, PaletteIcon, PencilRulerIcon, PenNibIcon, SquaresFourIcon, XIcon } from "@phosphor-icons/react/ssr";
 
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ const PAGES = [
   { href: "/components", label: "All components", icon: SquaresFourIcon },
   { href: "/theme", label: "Theme", icon: PaletteIcon },
   { href: "/assets", label: "Assets", icon: ImagesIcon },
+  { href: "/designs", label: "Designs", icon: PencilRulerIcon },
   { href: "/illustrations", label: "Illustrations", icon: PenNibIcon },
   { href: "/figma", label: "Figma", icon: FigmaLogoIcon },
 ];

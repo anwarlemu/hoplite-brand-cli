@@ -19,4 +19,6 @@ The standard shadcn registry is `{{registryHost}}/r/shadcn/{name}.json`, under `
 
 With the upstream installer, include the theme explicitly so existing shadcn font and color aliases are updated. Native add applies it automatically.
 
-For share images, social posts, slides, motion, merch print files, illustrations and Figma, read `manifest --json` first, then run `image`, `deck`, `video`, `merch`, `illustrate` or `figma` with `--json`. Unknown names exit 1 with the closest match; never substitute a value by hand. Use Acme or the user's own files, never third-party logos or real people.
+For share images, social posts, slides, motion, merch print files, illustrations and Figma, read `manifest --json` first, then run `image`, `deck`, `video`, `merch`, `illustrate` or `figma` with `--json`. Only the copy you pass is drawn; `--sample` is for trying a layout out. Unknown names exit 1 with the closest match; never substitute a value by hand. Use Acme or the user's own files, never third-party logos or real people.
+
+Revising a design: when the person will want changes, use `design new <template> --headline "..." -o banner`, look at banner.png, then `design revise banner "bigger headline, logo top right"` or `design edit banner --layer art.scale=0.8 --set body="..."`, check, and repeat until they are happy (`undo`, `variants`, `sizes`, `compare`, `render`). Errors change nothing; only composition rules can be accepted with `--allow`. Never edit the PNG or SVG by hand.
