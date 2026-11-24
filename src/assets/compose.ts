@@ -14,7 +14,7 @@ import { assertCovered, drawLaid, lay, lineBoxes, linesText, plain, type Laid, t
 type Can = DrawnLayer['can'];
 export type Pictures = { picture?: Picture | null; partner?: Picture | null };
 export type PaintOpts = { svg?: boolean; motion?: Motion & { progress?: number; logo?: { alpha: number; scale: number } } };
-export type Plan = { layers: DrawnLayer[]; paint(ctx: Ctx, opts?: PaintOpts): void; frame: { w: number; h: number }; logo?: Rect };
+export type Plan = { layers: DrawnLayer[]; paint(ctx: Ctx, opts?: PaintOpts): void; frame: { w: number; h: number }; logo?: Rect; notes?: string[] };
 
 /** A block of copy in the stack of words. */
 export type Block = { id: string; slot?: string; text: string; raw?: string; face: 'display' | 'mono' | 'tag' | 'bullet'; pref: number; min: number; gap: number; muted?: boolean; measure?: number; align?: 'left' | 'center'; leading?: number; sample?: boolean };
@@ -66,8 +66,11 @@ const CORNERS: Anchor[] = ['bottom-right', 'top-right', 'top-left', 'bottom-left
 export function layersOf(layout: Layout, blocks: string[], picture: boolean, lead = 'headline'): { id: string; can: Can }[] {
 	const out: { id: string; can: Can }[] = [];
 	out.push({ id: 'logo', can: logoCan(layout) });
-	for (const id of blocks) out.push({ id, can: textCan(layout, id, lead) });
+	const foot = (id: string) => id.startsWith('foot-') || id === 'number';
+	for (const id of blocks.filter((b) => !foot(b))) out.push({ id, can: textCan(layout, id, lead) });
 	if (layout !== 'plain') out.push({ id: layout === 'loader' ? 'loader' : 'art', can: artCan(layout) });
+	// The foot line last: it is the brand's address more often than the person's words.
+	for (const id of blocks.filter(foot)) out.push({ id, can: textCan(layout, id, lead) });
 	if (picture && layout !== 'plain') out.push({ id: 'picture', can: { move: true, scale: [0.5, 1.2], hide: false } });
 	if (!FOOTLINE.includes(layout)) out.push({ id: 'rules', can: { hide: true } });
 	return out;
@@ -129,7 +132,9 @@ function settle(d: Design, pics: Pictures, base?: Base): { plan: Plan; base: Bas
 		for (const [id, e] of fixed)
 			for (let k = (e.scale ?? 1) - 0.05; k >= 1 - 1e-9; k -= 0.05) {
 				const t = search({ ...d, edits: { ...d.edits, [id]: { ...e, scale: k } } }, pics, base);
-				if (t) throw new TooLong(`${id}.scale ${e.scale} does not fit here with everything else whole. The largest that does is ${Math.round(k * 100) / 100}.`);
+				// Met as far as it fits, and said so.
+				if (t && k > 1 + 1e-6) return { ...t, plan: { ...t.plan, notes: [`the ${id} grew ${Math.round((k - 1) * 100)}%, the most that fits here, not ${Math.round(((e.scale ?? 1) - 1) * 100)}%`] } };
+				if (t) throw new TooLong(`${id}.scale ${e.scale} does not fit here with everything else whole; it is as large as it can be.`);
 			}
 		throw new TooLong(`${fixed.map(([id, e]) => `${id}.scale ${e.scale}`).join(' and ')} does not fit here with everything else whole.`);
 	}

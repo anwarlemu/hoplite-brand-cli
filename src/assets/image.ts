@@ -47,7 +47,7 @@ export function designOf(req: ImageRequest): Design {
 	if (size === 'custom' && (!req.width || !req.height)) throw new Error('A custom size needs --width and --height (160 to 4000).');
 	if (size !== 'custom' && (req.width || req.height)) throw new Error(`--width and --height go with --size custom, not ${size}.`);
 	const s = imageDoc().sizes[size];
-	if (s?.only && !s.only.includes(template)) throw new Error(`${s.label} (${size}) holds the ${s.only.join(' or ')} template only, not ${template}.`);
+	if (s?.only && !s.only.includes(template)) throw new Error(s.only.length ? `${s.label} (${size}) holds the ${s.only.join(' or ')} template only, not ${template}.` : `${s.label} (${size}) is for your own layout: ${'design new compose --size'} ${size}, then add blocks.`);
 	const w = s?.w ?? clampDim(req.width!);
 	const h = s?.h ?? clampDim(req.height!);
 	const t = imageDoc().templates[template];
@@ -147,7 +147,7 @@ export const FORMATS: Format[] = ['png', 'svg', 'jpg', 'webp', 'pdf'];
 
 /** Draws a design (laid out once) in each format. `scale` multiplies raster pixels; the SVG is at the frame size, without
  * the raster grain. */
-export function drawFormats(d: Design, pictures: Pictures, formats: Format[], scale = 1, po: PaintOpts = {}): { files: Partial<Record<Format, Buffer>>; layers: DrawnLayer[]; width: number; height: number } {
+export function drawFormats(d: Design, pictures: Pictures, formats: Format[], scale = 1, po: PaintOpts = {}): { files: Partial<Record<Format, Buffer>>; layers: DrawnLayer[]; width: number; height: number; notes?: string[] } {
 	checkPictures(d, pictures);
 	const plan = compose(d, pictures);
 	const { w, h } = plan.frame;
@@ -166,7 +166,7 @@ export function drawFormats(d: Design, pictures: Pictures, formats: Format[], sc
 		plan.paint(s.ctx, { ...po, svg: true });
 		files.svg = Buffer.from(toSvg(s));
 	}
-	return { files, layers: plan.layers, width: Math.round(w * scale), height: Math.round(h * scale) };
+	return { files, layers: plan.layers, width: Math.round(w * scale), height: Math.round(h * scale), ...(plan.notes ? { notes: plan.notes } : {}) };
 }
 
 export function checkPictures(d: Design, pictures: Pictures) {

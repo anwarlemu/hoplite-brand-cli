@@ -11,6 +11,11 @@ import { colorsOf, imageDoc, TEMPLATES, themeNames, type Template } from '../ass
 import { readPicture, type Picture } from '../assets/picture.js';
 import { encode, hasFfmpeg, videoDoc, videoFrames, videoPlan, videoStill, videoTemplates, type VideoOptions, type VideoTemplate } from '../assets/video.js';
 import { plain } from '../assets/text.js';
+import { BLOCKS, composePlan, recipeFor } from '../assets/blocks.js';
+import { SECTIONS, writePage } from '../assets/page.js';
+import { blockRects } from './compose.js';
+import { surface as drawSurface, toLossy, toRgb, toSvg as svgOf, toPng as pngOf } from '../assets/canvas.js';
+import { imagesToPdf } from '../assets/pdf.js';
 import { buildIllustration, illustrateData } from '../illustrate/build.js';
 import { brand } from '../lib/brand.js';
 import { sheetCanvas, type Painter } from './sheet.js';
@@ -21,6 +26,9 @@ import type { Adapter, DesignDoc, DrawnLayer, TemplateInfo } from './types.js';
 // for byte.
 
 const RASTER: NonNullable<TemplateInfo['formats']> = ['png', 'svg', 'jpg', 'webp', 'pdf'];
+/** The words are a stack and the drawing takes the room they leave: what gives way when a part changes. */
+const STACK = ['badge', 'number', 'headline', 'quote', 'stat', 'body', 'note2', 'attribution', ...Array.from({ length: 6 }, (_, i) => `item-${i + 1}`)];
+const REFLOWS: TemplateInfo['reflows'] = Object.fromEntries([...STACK, 'logo', 'art'].map((id) => [id, [...STACK.filter((x) => x !== id), 'art', 'picture', 'loader', 'partner-name', 'partner']]));
 const SLIDE = 'slide-';
 const ILLUSTRATION = 'illustration-';
 const VIDEO = 'video-';
@@ -47,6 +55,7 @@ function imageTemplates(): TemplateInfo[] {
 			layers: [...layersOf(from, [...slots, ...(id === 'loader' ? ['progress'] : [])], t.picture), ...(id === PARTNER_LOGO ? [{ id: 'partner', can: {} }] : [])],
 			grounds: groundsOf(),
 			formats: RASTER,
+			reflows: REFLOWS,
 		};
 	});
 }
@@ -66,6 +75,7 @@ function slideTemplates(): TemplateInfo[] {
 			layers: slideLayers(id),
 			grounds: groundsOf(),
 			formats: RASTER,
+			reflows: REFLOWS,
 			layouts: [id, `${id} slide`],
 		};
 	});
@@ -134,6 +144,10 @@ let all: TemplateInfo[] | undefined;
 const templates = () => (all ??= [...imageTemplates(), ...slideTemplates(), ...merchTemplates(), ...illustrationTemplates(), ...videoInfos()]);
 
 function defaults(template: string, size: string): Pick<DesignDoc, 'size' | 'theme' | 'seed' | 'options'> {
+	if (template === 'compose') {
+		const d = imageDoc().sizes[size];
+		return { size: { id: size, width: d?.w ?? 1200, height: d?.h ?? 630 }, theme: 'light', seed: 3, options: {} };
+	}
 	const info = templates().find((t) => t.id === template)!;
 	const dims = imageDoc().sizes[size];
 	const at = (id: string, width: number, height: number) => ({ id, width, height });
@@ -159,11 +173,12 @@ function defaults(template: string, size: string): Pick<DesignDoc, 'size' | 'the
 	}
 }
 
-type Out = { files: Record<string, Uint8Array>; layers: DrawnLayer[] };
+type Out = { files: Record<string, Uint8Array>; layers: DrawnLayer[]; notes?: string[] };
 
 async function render(doc: DesignDoc, dir: string, out: { formats: string[]; scale: number }): Promise<Out> {
 	const picture = doc.images.picture && doc.images.picture !== 'none' ? await readPicture(dir, doc.images.picture, doc.kind === 'merch' ? 2400 : 1600) : null;
 	const formats = out.formats as ImageFormat[];
+	if (doc.template === 'compose') return renderCompose(doc, dir, formats, out.scale);
 	const seed = doc.seed === undefined ? {} : { seed: Math.max(1, doc.seed) };
 	switch (doc.kind) {
 		case 'image': {
@@ -193,8 +208,31 @@ async function render(doc: DesignDoc, dir: string, out: { formats: string[]; sca
 	}
 }
 
+async function renderCompose(doc: DesignDoc, dir: string, formats: ImageFormat[], scale: number): Promise<Out> {
+	const pics: Record<string, Picture | null> = {};
+	for (const { block } of blockRects(doc)) if (block.type === 'picture' && doc.images[block.id] && doc.images[block.id] !== 'none') pics[block.id] = await readPicture(dir, doc.images[block.id]!, 1600);
+	const plan = composePlan(doc, pics);
+	const { width: W, height: H } = doc.size;
+	const files: Record<string, Uint8Array> = {};
+	if (formats.some((f) => f !== 'svg')) {
+		const s = drawSurface(W, H, { scale });
+		plan.paint(s.ctx);
+		for (const f of formats) {
+			if (f === 'png') files.png = pngOf(s, { opaque: true });
+			else if (f === 'jpg' || f === 'webp') files[f] = toLossy(s, f);
+			else if (f === 'pdf') files.pdf = imagesToPdf([toRgb(s)], (W * 72) / 96);
+		}
+	}
+	if (formats.includes('svg')) {
+		const s = drawSurface(W, H, { svg: true });
+		plan.paint(s.ctx, true);
+		files.svg = Buffer.from(svgOf(s));
+	}
+	return { files, layers: plan.layers };
+}
+
 const kept = (files: Record<string, Uint8Array | undefined>) => Object.fromEntries(Object.entries(files).filter((e): e is [string, Uint8Array] => !!e[1]));
-const drawn = (r: { files: Partial<Record<string, Uint8Array>>; layers: DrawnLayer[] }): Out => ({ files: kept(r.files), layers: r.layers });
+const drawn = (r: { files: Partial<Record<string, Uint8Array>>; layers: DrawnLayer[]; notes?: string[] }): Out => ({ files: kept(r.files), layers: r.layers, ...(r.notes ? { notes: r.notes } : {}) });
 
 async function video(doc: DesignDoc, picture: Picture | null, out: { formats: string[] }): Promise<Out> {
 	const template = doc.template.slice(VIDEO.length) as VideoTemplate;
@@ -226,6 +264,15 @@ export const adapter: Adapter = {
 	templates,
 	defaults,
 	render,
+	compose: {
+		blocks: () => BLOCKS,
+		themes: themeNames(),
+		grounds: groundsOf(),
+		sizes: [...imageSizes().map((s) => s.id), 'custom'],
+		formats: RASTER,
+		recipe: recipeFor,
+	},
+	page: { sections: () => SECTIONS, flavors: ['react', 'html'], write: writePage },
 	sample(template) {
 		const info = templates().find((t) => t.id === template)!;
 		const pick = (from: Record<string, string>) => Object.fromEntries(Object.entries(from).filter(([k]) => info.copy.some((c) => c.id === k)));

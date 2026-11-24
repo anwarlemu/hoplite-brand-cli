@@ -31,6 +31,8 @@ describe('images', () => {
 		for (const p of PLATFORMS) {
 			const s = ids.find((x) => x.id === p.id)!;
 			expect(s, p.id).toMatchObject({ width: p.width, height: p.height });
+			// Sizes only compose designs use are laid out by the core's grid, which reads the zones itself.
+			if (s.only && !s.only.length) continue;
 			const { area, avoid } = safeOf({ size: p.id, w: p.width, h: p.height });
 			for (const z of p.avoid) {
 				// Every covered zone is outside our safe area or inside a box we keep clear.
