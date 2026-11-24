@@ -138,8 +138,8 @@ export const extOf = (path: string | undefined): Format | undefined => {
 /** A warning for a picture over its platform's upload limit. */
 export function overLimit(size: string, bytes: number): string | undefined {
 	const s = imageDoc().sizes[size];
-	const size = (n: number) => (n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
-	return s && bytes > s.maxBytes ? `${size(bytes)} is over the usual ${size(s.maxBytes)} limit for ${s.label}; use --format jpg or webp, or a smaller --scale.` : undefined;
+	const amount = (n: number) => (n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+	return s && bytes > s.maxBytes ? `${amount(bytes)} is over the usual ${amount(s.maxBytes)} limit for ${s.label}; use --format jpg or webp, or a smaller --scale.` : undefined;
 }
 
 async function runImage(positional: string | undefined, o: Opts) {
