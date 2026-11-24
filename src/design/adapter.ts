@@ -10,6 +10,7 @@ import { drawItem, findItem, merchDoc, merchItems, PX_PER_IN, renderItem } from 
 import { colorsOf, imageDoc, TEMPLATES, themeNames, type Template } from '../assets/og.js';
 import { readPicture, type Picture } from '../assets/picture.js';
 import { encode, hasFfmpeg, videoDoc, videoFrames, videoPlan, videoStill, videoTemplates, type VideoOptions, type VideoTemplate } from '../assets/video.js';
+import { plain } from '../assets/text.js';
 import { buildIllustration, illustrateData } from '../illustrate/build.js';
 import { brand } from '../lib/brand.js';
 import { sheetCanvas, type Painter } from './sheet.js';
@@ -234,6 +235,7 @@ export const adapter: Adapter = {
 		if (info.kind === 'merch') return pick(merchDoc().sample);
 		return {};
 	},
+	words: (text) => plain(text),
 	colors: () => [...new Set(themeNames().flatMap((t) => [colorsOf(t).bg, colorsOf(t).ink, colorsOf(t).muted, colorsOf(t).node]))],
 	aliases: {
 		sizes: Object.fromEntries(imageSizes().flatMap((s) => s.aliases.map((a) => [a, s.id]))),

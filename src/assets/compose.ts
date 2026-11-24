@@ -158,7 +158,10 @@ function settle(d: Design, pics: Pictures, base?: Base): { plan: Plan; base: Bas
 
 function search(d: Design, pics: Pictures, base?: Base, loose = false): { plan: Plan; base: Base } | null {
 	const modes = modesOf(d);
-	for (let s = 1; s > 0.28; s -= 0.04) for (const mode of modes) for (const wide of [0, 1, 2]) {
+	// On a banner the words start larger than the tool's own size and step down only when the drawing would lose its room.
+	const { area } = safeOf(d);
+	const grow = area.w / area.h >= 2.3 && d.layout !== 'logo' ? 1.8 : 1;
+	for (let s = grow; s > 0.28; s -= 0.04) for (const mode of modes) for (const wide of [0, 1, 2]) {
 		const r = layout(d, pics, { s: Math.round(s * 100) / 100, mode, wide, loose }, base);
 		if (r) return r;
 	}
@@ -270,7 +273,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		const l = lay(m, d.copy.number, { family: fonts.mono, weight: 400, size, tracking: 0.08, leading: 1.5, caps: true, color: C.ink }, S.w * 0.4);
 		if (l.overflow || l.lines.length > 1) return null;
 		const fx0 = profile && t.mode !== 'beside' ? profile[0] + profile[2] + W * 0.012 : x0;
-		footTexts.push({ id, l, x: (logoLeft ? x1 - l.width : fx0) + (E(id).dx ?? 0) * W, y: footY + (S.y + S.h - footY - l.height) / 2 + (E(id).dy ?? 0) * H, w: l.width, text: d.copy.number });
+		footTexts.push({ id, l, x: (logoLeft || (d.layout === 'banner' && !E(d.lead).anchor?.includes('left') && E('art').anchor !== 'right' && le.anchor !== 'bottom-right') ? (corner && bottomOf(S) > corner[1] ? Math.min(x1, corner[0] - gap) : x1) - l.width : fx0) + (E(id).dx ?? 0) * W, y: footY + (S.y + S.h - footY - l.height) / 2 + (E(id).dy ?? 0) * H, w: l.width, text: d.copy.number });
 	}
 
 	const partner = partnerOn ? partnerRow(m, d, pics.partner ?? null, lockH, fonts) : null;
@@ -292,7 +295,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		else if (centerLogo) {
 			const top = S.y + Math.max(cl, S.h * (d.layout === 'logo' ? 0.3 : portrait ? 0.14 : banner ? 0.04 : 0.14) - (d.layout === 'logo' ? lockH / 2 : 0));
 			[x, y] = [a === 'top-left' ? x0 : a === 'top-right' ? x1 - w : S.x + S.w / 2 - w / 2, a ? S.y + Math.max(inset, cl) : top];
-		} else if (a?.startsWith('top')) [x, y] = [a === 'top-left' ? x0 : a === 'top' ? S.x + S.w / 2 - w / 2 : x1 - w, ruleTop ? ri.y + Math.max(cl, pad * 0.6) : S.y + Math.max(cl, inset * 0.8)];
+		} else if (a?.startsWith('top')) [x, y] = [a === 'top-left' ? Math.max(x0, ruleLeft ? ri.x + cl + 2 : 0) : a === 'top' ? S.x + S.w / 2 - w / 2 : x1 - w, ruleTop ? ri.y + Math.max(cl + 2, pad * 0.6) : S.y + Math.max(cl, inset * 0.8)];
 		else {
 			const bx1 = corner && bottomOf(S) > corner[1] ? corner[0] - cl - W * 0.005 : x1;
 			const bx0 = profile && t.mode !== 'beside' ? profile[0] + profile[2] + cl : x0;
@@ -334,6 +337,8 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			const tagPad = tagH * 0.5 + size * 0.35;
 			const l = lay(m, b.text, b.face === 'tag' ? { ...style, balance: false, justify: false } : style, b.face === 'tag' ? w - tagPad * 2 : col);
 			if (l.overflow || (b.face === 'tag' && l.lines.length > 1)) return null;
+			// Grown past its own size, the lead keeps to a few lines.
+			if (b.id === d.lead && t.s > 1 && !e.scale && l.lines.length > (banner ? 3 : 4)) return null;
 			const a = style.align ?? 'left';
 			const cw = b.face === 'tag' ? l.width + tagPad * 2 : e.align && !b.measure ? col : Math.min(col, Math.max(l.width, l.justified ? l.measure : 0));
 			let bx = x + indent + (align === 'center' ? (w - indent - cw) / 2 : 0) + (e.dx ?? 0) * W;
@@ -406,7 +411,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 	};
 
 	/** A dome rising to `bottom`, its top no higher than `prefTop` and clear of every word, fading before the foot. */
-	const dome = (o: { cx: number; r: number; prefTop: number; bottom: number; minShow: number; tilt: number; ring: boolean; pole: boolean; nodes: number; left: number; right: number; whole?: boolean }): boolean => {
+	const dome = (o: { cx: number; r: number; prefTop: number; bottom: number; minShow: number; tilt: number; ring: boolean; pole: boolean; nodes: number; left: number; right: number; top?: number; whole?: boolean }): boolean => {
 		const r = o.r * (ae.scale ?? 1);
 		const R = r * 1.035;
 		const cx = o.cx + (ae.dx ?? 0) * W;
@@ -422,13 +427,14 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		const top = cy - R;
 		const show = o.bottom - top;
 		if (show < o.minShow) return false;
-		const region: Rect = { x: o.left, y: regionTop, w: o.right - o.left, h: o.bottom - regionTop };
+		const rTop = o.top ?? regionTop;
+		const region: Rect = { x: o.left, y: rTop, w: o.right - o.left, h: o.bottom - rTop };
 		const fadeH = Math.min(show * 0.34, S.h * 0.14);
 		const halfAt = (y: number) => Math.sqrt(Math.max(0, R * R - (y - cy) * (y - cy)));
 		const offL = cx - halfAt(o.bottom) < o.left - 0.5;
 		const offR = cx + halfAt(o.bottom) > o.right + 0.5;
 		const fadeW = Math.min(S.w * 0.07, (o.right - o.left) * 0.12);
-		const bounds: Rect = { x: o.left + (offL ? fadeW * 0.6 : 0), y: Math.max(regionTop, 0), w: 0, h: 0 };
+		const bounds: Rect = { x: o.left + (offL ? fadeW * 0.6 : 0), y: Math.max(rTop, 0), w: 0, h: 0 };
 		bounds.w = o.right - (offR ? fadeW * 0.6 : 0) - bounds.x;
 		bounds.h = o.bottom - fadeH * 0.45 - bounds.y;
 		const avoid = [...words(), ...others()];
@@ -461,7 +467,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 		return true;
 	};
 	/** A whole globe or cube inside `r`. */
-	const whole = (kind: 'globe' | 'cube', r: Rect, fill: number): boolean => {
+	const whole = (kind: 'globe' | 'cube', r: Rect, fill: number, bleed = 0): boolean => {
 		const k = ae.scale ?? 1;
 		const cx = r.x + r.w / 2 + (ae.dx ?? 0) * W;
 		const cy = r.y + r.h / 2 + (ae.dy ?? 0) * H;
@@ -479,10 +485,31 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			return true;
 		}
 		// The cube with its dotted ghost is 2.22 of its edge wide and 2.56 tall, its middle an edge above its near corner.
-		const size = Math.min(r.w / 2.22, r.h / 2.56) * fill * k;
+		const size = Math.min(r.w / 2.22, (r.h * (1 + bleed)) / 2.56) * fill * k;
 		const hw = size * 1.11;
 		const hh = size * 1.28;
 		if (hh * 2 < min * 0.26) return false;
+		if (bleed) {
+			// Running off the foot rule as the tool runs it: its top at the box's, its foot fading out above the rule.
+			const top = r.y + (ae.dy ?? 0) * H;
+			const ccy = top + hh;
+			const fadeH = Math.min(hh * 0.5, footY - top) * 0.5;
+			const end = Math.min(footY, ccy + hh);
+			art = () => {
+				paints.push((ctx, po) => {
+					ctx.save();
+					ctx.beginPath();
+					ctx.rect(0, 0, W, footY);
+					ctx.clip();
+					drawCube(ctx, { x: cx, y: ccy + size, size, seed: d.seed, nodes: 5, nodeSize: Math.min(nodeSize, (size * 0.085) / u) }, u, { x: 0, y: 0, w: W, h: end - fadeH }, C.grid, C.node, C.bg, avoid, po.motion ?? {});
+					if (ccy + hh > footY - fadeH) drawFade(ctx, { x: cx - hw - 2, y: end - fadeH, w: hw * 2 + 4, h: fadeH }, 'bottom', C.bg);
+					ctx.restore();
+				});
+				const shown = end - fadeH * 0.6;
+				layers.push({ id: 'art', kind: 'art', box: { x: cx - hw, y: top, w: hw * 2, h: hh * 2 }, ink: slices(cx, ccy, hh, (y) => Math.min(hw, (hh - Math.abs(y - ccy)) * Math.sqrt(3))).filter((q) => q.y < shown).map((q) => ({ ...q, h: Math.min(q.h, shown - q.y) })), fades: true, can: artCan(d.layout) });
+			};
+			return true;
+		}
 		art = () => {
 			paints.push((ctx, po) => drawCube(ctx, { x: cx, y: cy + size, size, seed: d.seed, nodes: 5, nodeSize: Math.min(nodeSize, (size * 0.085) / u) }, u, all, C.grid, C.node, C.bg, avoid, po.motion ?? {}));
 			layers.push({ id: 'art', kind: 'art', box: { x: cx - hw, y: cy - hh, w: hw * 2, h: hh * 2 }, ink: slices(cx, cy, hh, (y) => Math.min(hw, (hh - Math.abs(y - cy)) * Math.sqrt(3))), can: artCan(d.layout) });
@@ -499,17 +526,23 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 	switch (d.layout) {
 		case 'globe': {
 			if (banner) {
-				const colW = cw * [0.5, 0.58, 0.64][t.wide]!;
+				// The dome takes the height from the top of the stage to the foot rule, and the words the width it leaves.
+				// Art may run into a strip the platform crops (words and the logo may not).
+				const top = keepLogo && logo!.y < S.y + S.h / 2 && rightOf(keepLogo) > x0 + cw * 0.4 ? bottomOf(keepLogo) : gap * 0.4;
+				const h = footY - top;
+				const R = h * 1.18 * (ae.scale ?? 1);
+				const chord = 2 * Math.sqrt(2 * R * h - h * h);
+				const artW = Math.min(chord * 0.9, cw * [0.6, 0.52, 0.44][t.wide]!);
+				const colW = blocks.length && (artOn || pic) ? cw - artW - gap * 1.5 : cw;
 				const rm = room(x0, y0, colW);
 				stack = build(rm.x, rm.y, rm.w);
 				if (!ok(stack, profileLimit(stack ?? { items: [], x: 0, y: 0, w: 0, h: 0 }, footY - gap * 0.6))) return null;
-				const rx0 = blocks.length ? x0 + colW + gap : x0;
-				const rw = x1 - rx0;
+				const rx0 = blocks.length ? x0 + colW + gap * 1.5 : x0;
 				if (pic) {
-					if (!picture({ x: rx0, y: y0, w: rw, h: footY - gap * 0.6 - y0 })) return null;
+					if (!picture({ x: rx0, y: y0, w: x1 - rx0, h: footY - gap * 0.6 - y0 })) return null;
 				} else if (artOn) {
-					const R = Math.min(rw / 2, (footY - ri.y) * 1.15);
-					if (!dome({ cx: rx0 + rw / 2, r: R / 1.035, prefTop: Math.max(ri.y + gap * 0.6, footY - R * 0.95), bottom: footY, minShow: S.h * 0.3, tilt: 16, ring: false, pole: false, nodes: 5, left: regionLeft, right: W })) return null;
+					const cx = blocks.length ? x1 - artW / 2 + (chord - artW) * 0.2 : S.x + S.w / 2;
+					if (!dome({ cx, r: R / 1.035 / (ae.scale ?? 1), prefTop: top, bottom: footY, minShow: h * 0.75, tilt: 16, ring: false, pole: false, nodes: 5, left: blocks.length ? rx0 - gap * 0.5 : regionLeft, right: W, top: 0 })) return null;
 				}
 				break;
 			}
@@ -564,7 +597,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				if (footTop - top < S.h * (banner ? 0.2 : 0.26) || !picture({ x: px0, y: top, w: px1 - px0, h: footTop - top })) return null;
 			} else if (artOn) {
 				const pref = d.layout === 'logo' ? (portrait ? 0.5 : 0.56) : d.layout === 'partner' ? (portrait ? 0.5 : 0.56) : portrait ? 0.4 : 0.46;
-				if (!dome({ cx: S.x + S.w / 2, r: (portrait ? 0.92 : banner ? 0.62 : 0.75) * S.w, prefTop: S.y + S.h * pref, bottom: footTop, minShow: S.h * (banner ? 0.1 : 0.16), tilt: portrait ? 34 : 26, ring: true, pole: true, nodes: d.layout === 'partner' ? 5 : 6, left: 0, right: W })) return null;
+				if (!dome({ cx: S.x + S.w / 2, r: (portrait ? 0.92 : banner ? 0.62 : 0.75) * S.w, prefTop: S.y + S.h * pref, bottom: footTop, minShow: S.h * (banner ? (d.layout === 'horizon' ? 0.3 : 0.2) : 0.16), tilt: portrait ? 34 : 26, ring: true, pole: true, nodes: d.layout === 'partner' ? 5 : 6, left: 0, right: W })) return null;
 			}
 			break;
 		}
@@ -578,9 +611,11 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				if (pic ? !picture(r) : artOn && (r.h < S.h * 0.26 || !whole('cube', r, 0.86))) return null;
 				break;
 			}
-			const artW = cw * [0.4, 0.34, 0.28][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
-			const colW = blocks.length && (artOn || pic) ? cw - artW - gap : cw;
-			const ax = flip || !blocks.length ? x0 : x0 + colW + gap;
+			// On a banner the cube is sized by the height (its foot running off the rule), elsewhere by a share of the width.
+			const cubeTop = banner ? gap * 0.5 : 0;
+			const artW = banner && !pic ? Math.min(cw * 0.46, ((footY - cubeTop) * 1.4 * 2.22) / 2.56) * Math.max(1, ae.scale ?? 1) : cw * [0.4, 0.34, 0.28][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
+			const colW = blocks.length && (artOn || pic) ? cw - artW - gap * (banner ? 1.5 : 1) : cw;
+			const ax = flip || !blocks.length ? x0 : x0 + colW + gap * (banner ? 1.5 : 1);
 			const tx = flip ? x0 + artW + gap : x0;
 			const rm = room(tx, y0, colW);
 			stack = build(rm.x, rm.y, rm.w);
@@ -594,6 +629,12 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				const b = bottomOf(r);
 				r.y = bottomOf(keepLogo);
 				r.h = b - r.y;
+			}
+			if (banner && !pic) {
+				const rb: Rect = { x: ax, y: keepLogo && logo!.y < S.y + S.h / 2 && meet(keepLogo, { ...r, y: cubeTop, h: footY - cubeTop }) ? bottomOf(keepLogo) : cubeTop, w: blocks.length ? artW : cw, h: 0 };
+				rb.h = footY - rb.y;
+				if (artOn && !whole('cube', rb, 1, 0.4)) return null;
+				break;
 			}
 			if (pic ? !picture(r) : artOn && !whole('cube', r, 0.86)) return null;
 			break;
@@ -612,7 +653,8 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				if (r.h < S.h * 0.28 || (pic ? !picture(r) : artOn && !whole('globe', r, 0.86))) return null;
 				break;
 			}
-			const artW = cw * [0.36, 0.3, 0.24][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
+			// On a banner the globe is most of the height; elsewhere a share of the width.
+			const artW = banner && !pic ? Math.min(cw * 0.4, H * 0.86) * Math.max(1, ae.scale ?? 1) : cw * [0.36, 0.3, 0.24][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
 			const colW = blocks.length && (artOn || pic) ? cw - artW - gap * 1.5 : cw;
 			const tx = flip ? x0 : x1 - colW;
 			const ax = flip ? x1 - artW : x0;
@@ -621,15 +663,22 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			const bottom = footY - gap * 0.6;
 			const free = bottom - top - stack.h;
 			if (free < -0.5 && !moved) return null;
-			stack = moveStack(stack, top + Math.max(0, he.anchor?.startsWith('top') ? 0 : he.anchor?.startsWith('bottom') ? free : free / 2));
+			// A lockup over the words' column pushes them down.
+			const under = keepLogo && logo!.y < S.y + S.h / 2 && rightOf(keepLogo) > tx && keepLogo.x < tx + colW ? bottomOf(keepLogo) + gap * 0.3 : top;
+			const free2 = bottom - under - stack.h;
+			if (free2 < -0.5 && !moved) return null;
+			stack = moveStack(stack, under + Math.max(0, he.anchor?.startsWith('top') ? 0 : he.anchor?.startsWith('bottom') ? free2 : free2 / 2));
 			if (!ok(stack, bottom)) return null;
-			const r: Rect = { x: blocks.length ? ax : x0, y: S.y + gap * 0.4, w: blocks.length ? artW : cw, h: footY - S.y - gap * 0.8 };
-			if (keepLogo && logo!.y < S.y + S.h / 2 && meet(keepLogo, r)) {
+			const tall = banner && !pic ? Math.min(H * 0.86, artW) : 0;
+			const r: Rect = tall ? { x: blocks.length ? ax : x0, y: (H - tall) / 2, w: blocks.length ? artW : cw, h: tall } : { x: blocks.length ? ax : x0, y: S.y + gap * 0.4, w: blocks.length ? artW : cw, h: footY - S.y - gap * 0.8 };
+			if (keepLogo && meet(keepLogo, r)) {
+				// The lockup keeps its clear space: the drawing takes the room above or under it.
 				const b = bottomOf(r);
-				r.y = bottomOf(keepLogo);
-				r.h = b - r.y;
+				if (logo!.y < S.y + S.h / 2) r.y = bottomOf(keepLogo);
+				else r.h = keepLogo.y - r.y;
+				if (logo!.y < S.y + S.h / 2) r.h = b - r.y;
 			}
-			if (pic ? !picture(r) : artOn && !whole('globe', r, 0.87)) return null;
+			if (pic ? !picture(r) : artOn && !whole('globe', r, tall ? 1 : 0.87)) return null;
 			break;
 		}
 		case 'plain': {

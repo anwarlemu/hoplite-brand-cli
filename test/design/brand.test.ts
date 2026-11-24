@@ -12,6 +12,8 @@ import { colorsOf, TEMPLATES } from '../../src/assets/og.js';
 import { pictureFrom } from '../../src/assets/picture.js';
 import { plain, wordsOf } from '../../src/assets/text.js';
 import { PLATFORMS } from '../../src/design/platforms.js';
+import { adapter } from '../../src/design/adapter.js';
+import { checkDesign, create, errorsOf } from '../../src/design/index.js';
 import { buildIllustration } from '../../src/illustrate/build.js';
 
 // What this brand's engine promises beside the shared conformance suite.
@@ -116,6 +118,49 @@ describe('images', () => {
 		expect(JSON.parse(k.stdout).files).toHaveLength(2);
 		const bad = run(['image', 'globe', '--headline', `${LONG} `.repeat(9), '--size', 'og,x-banner', '--out', 'none']);
 		expect(bad.status).toBe(1);
+	});
+});
+
+describe('the logo', () => {
+	it('keeps its clear space from words and art at every anchor, in every layout and size', { timeout: 600_000 }, async () => {
+		const problems: string[] = [];
+		let drawn = 0;
+		for (const t of adapter.templates().filter((x) => x.kind === 'image' || x.kind === 'slide')) {
+			const logo = t.layers.find((l) => l.id === 'logo');
+			if (!logo) continue;
+			const copy = Object.fromEntries(t.copy.filter((c) => ['headline', 'body', 'partner-name', 'quote', 'stat', 'items', 'number'].includes(c.id)).map((c) => [c.id, c.id === 'partner-name' ? 'Acme' : c.id === 'stat' ? '42%' : c.id === 'number' ? '01' : c.id === 'headline' || c.id === 'quote' ? LONG : 'Every agent gets its own branch and its own sandbox']));
+			const pics = t.images.filter((i) => i.required).map((i) => ({ op: 'image' as const, slot: i.id, value: join(__dirname, '../../brand/logo/icon-512.png') }));
+			for (const size of t.sizes.filter((x) => x !== 'custom' && x !== 'avatar'))
+				for (const anchor of [undefined, ...(logo.can.anchors ?? [])]) {
+					let doc;
+					try {
+						doc = create(adapter, t.id, size, [...Object.entries(copy).map(([slot, value]) => ({ op: 'copy' as const, slot, value })), ...pics, ...(anchor ? [{ op: 'layer' as const, layer: 'logo', set: { anchor } }] : [])]).doc;
+					} catch {
+						continue;
+					}
+					let r;
+					try {
+						r = await adapter.render(doc, '/', { formats: [], scale: 1 });
+					} catch (err) {
+						expect((err as Error).message, `${t.id} ${size} ${anchor}`).toMatch(/too long|does not fit|cannot fit|shorten/i);
+						continue;
+					}
+					const l = r.layers.find((x) => x.kind === 'logo');
+					if (!l) continue;
+					drawn++;
+					const q = l.logo!.clear;
+					const zone = { x: l.box.x - q, y: l.box.y - q, w: l.box.w + 2 * q, h: l.box.h + 2 * q };
+					for (const o of r.layers) {
+						if (o === l || o.over?.includes('logo') || (o.kind !== 'text' && o.kind !== 'art' && o.kind !== 'picture')) continue;
+						const hit = (o.ink?.length ? o.ink : [o.box]).some((b) => b.x < zone.x + zone.w - 0.5 && b.x + b.w > zone.x + 0.5 && b.y < zone.y + zone.h - 0.5 && b.y + b.h > zone.y + 0.5);
+						if (hit) problems.push(`${t.id} ${size} logo ${anchor ?? 'as laid out'}: ${o.id} inside its clear space`);
+					}
+					const findings = errorsOf(checkDesign({ doc, info: t, layers: r.layers, adapter })).filter((f) => f.rule.startsWith('logo'));
+					for (const f of findings) problems.push(`${t.id} ${size} logo ${anchor ?? 'as laid out'}: ${f.message}`);
+				}
+		}
+		expect(problems.join('\n')).toBe('');
+		expect(drawn).toBeGreaterThan(200);
 	});
 });
 
