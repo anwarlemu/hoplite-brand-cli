@@ -54,7 +54,7 @@ const design = (args) => {
 };
 const steps = [
 	['new', 'globe', '--size', 'x-banner', '--headline', 'A workstation for your army of coding agents', '-o', 'banner'],
-	['revise', 'banner', 'bigger headline'],
+	['revise', 'banner', 'make the globe a bit smaller'],
 	['revise', 'banner', 'darker theme, logo top right'],
 	['revise', 'banner', 'change the headline to "A workstation for an army of *coding agents*"'],
 	['edit', 'banner', '--set', 'body=Every agent gets its own branch.'],

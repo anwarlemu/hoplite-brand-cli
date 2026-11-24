@@ -160,7 +160,7 @@ function search(d: Design, pics: Pictures, base?: Base, loose = false): { plan: 
 	const modes = modesOf(d);
 	// On a banner the words start larger than the tool's own size and step down only when the drawing would lose its room.
 	const { area } = safeOf(d);
-	const grow = area.w / area.h >= 2.3 && d.layout !== 'logo' ? 1.8 : 1;
+	const grow = area.w / area.h >= 2.3 && d.layout !== 'logo' ? 1.4 : 1;
 	for (let s = grow; s > 0.28; s -= 0.04) for (const mode of modes) for (const wide of [0, 1, 2]) {
 		const r = layout(d, pics, { s: Math.round(s * 100) / 100, mode, wide, loose }, base);
 		if (r) return r;
@@ -523,6 +523,9 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 	const profileLimit = (s: Stack, limit: number) => (profile && t.mode === 'above' && s.items.some((i) => i.box.x < profile[0] + profile[2]) ? Math.min(limit, profile[1] - gap * 0.4) : limit);
 
 	const cw = x1 - x0;
+	// Words a person made bigger take room from the drawing before they are refused.
+	const relax = Object.entries(d.edits).some(([id, e]) => (e.scale ?? 1) > 1 && id !== 'art' && id !== 'logo' && id !== 'loader') ? 0.6 : 1;
+	const narrower = [1, 0.85, 0.7][t.wide]!;
 	switch (d.layout) {
 		case 'globe': {
 			if (banner) {
@@ -542,7 +545,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 					if (!picture({ x: rx0, y: y0, w: x1 - rx0, h: footY - gap * 0.6 - y0 })) return null;
 				} else if (artOn) {
 					const cx = blocks.length ? x1 - artW / 2 + (chord - artW) * 0.2 : S.x + S.w / 2;
-					if (!dome({ cx, r: R / 1.035 / (ae.scale ?? 1), prefTop: top, bottom: footY, minShow: h * 0.75, tilt: 16, ring: false, pole: false, nodes: 5, left: blocks.length ? rx0 - gap * 0.5 : regionLeft, right: W, top: 0 })) return null;
+					if (!dome({ cx, r: R / 1.035 / (ae.scale ?? 1), prefTop: top, bottom: footY, minShow: h * 0.75 * relax, tilt: 16, ring: false, pole: false, nodes: 5, left: blocks.length ? rx0 - gap * 0.5 : regionLeft, right: W, top: 0 })) return null;
 				}
 				break;
 			}
@@ -597,7 +600,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				if (footTop - top < S.h * (banner ? 0.2 : 0.26) || !picture({ x: px0, y: top, w: px1 - px0, h: footTop - top })) return null;
 			} else if (artOn) {
 				const pref = d.layout === 'logo' ? (portrait ? 0.5 : 0.56) : d.layout === 'partner' ? (portrait ? 0.5 : 0.56) : portrait ? 0.4 : 0.46;
-				if (!dome({ cx: S.x + S.w / 2, r: (portrait ? 0.92 : banner ? 0.62 : 0.75) * S.w, prefTop: S.y + S.h * pref, bottom: footTop, minShow: S.h * (banner ? (d.layout === 'horizon' ? 0.3 : 0.2) : 0.16), tilt: portrait ? 34 : 26, ring: true, pole: true, nodes: d.layout === 'partner' ? 5 : 6, left: 0, right: W })) return null;
+				if (!dome({ cx: S.x + S.w / 2, r: (portrait ? 0.92 : banner ? 0.62 : 0.75) * S.w, prefTop: S.y + S.h * pref, bottom: footTop, minShow: S.h * (banner ? (d.layout === 'horizon' ? 0.3 : 0.2) * relax : 0.16), tilt: portrait ? 34 : 26, ring: true, pole: true, nodes: d.layout === 'partner' ? 5 : 6, left: 0, right: W })) return null;
 			}
 			break;
 		}
@@ -613,7 +616,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 			}
 			// On a banner the cube is sized by the height (its foot running off the rule), elsewhere by a share of the width.
 			const cubeTop = banner ? gap * 0.5 : 0;
-			const artW = banner && !pic ? Math.min(cw * 0.46, ((footY - cubeTop) * 1.4 * 2.22) / 2.56) * Math.max(1, ae.scale ?? 1) : cw * [0.4, 0.34, 0.28][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
+			const artW = banner && !pic ? Math.min(cw * 0.46, ((footY - cubeTop) * 1.4 * 2.22) / 2.56) * narrower * Math.max(1, ae.scale ?? 1) : cw * [0.4, 0.34, 0.28][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
 			const colW = blocks.length && (artOn || pic) ? cw - artW - gap * (banner ? 1.5 : 1) : cw;
 			const ax = flip || !blocks.length ? x0 : x0 + colW + gap * (banner ? 1.5 : 1);
 			const tx = flip ? x0 + artW + gap : x0;
@@ -654,7 +657,7 @@ function layout(d: Design, pics: Pictures, t: Try, base?: Base): { plan: Plan; b
 				break;
 			}
 			// On a banner the globe is most of the height; elsewhere a share of the width.
-			const artW = banner && !pic ? Math.min(cw * 0.4, H * 0.86) * Math.max(1, ae.scale ?? 1) : cw * [0.36, 0.3, 0.24][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
+			const artW = banner && !pic ? Math.min(cw * 0.4, H * 0.86) * narrower * Math.max(1, ae.scale ?? 1) : cw * [0.36, 0.3, 0.24][t.wide]! * (pic ? 1.1 : Math.max(1, ae.scale ?? 1));
 			const colW = blocks.length && (artOn || pic) ? cw - artW - gap * 1.5 : cw;
 			const tx = flip ? x0 : x1 - colW;
 			const ax = flip ? x1 - artW : x0;

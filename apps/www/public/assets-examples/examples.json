@@ -1,0 +1,373 @@
+{
+	"image": [
+		{
+			"id": "globe",
+			"command": "image globe --theme night --headline \"Everything a swarm of agents needs.\" --body \"An orchestrator plans the work, runs subagents in parallel and checks what comes back.\" --note2 \"Every agent gets its own branch and its own sandbox.\"",
+			"src": "/assets-examples/image-globe.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "cube",
+			"command": "image cube --theme light --headline \"Bring your own skills and MCP servers.\" --body \"Drive Hoplite from any MCP client through api.hoplite.sh/mcp.\" --note2 \"Approve sensitive actions when they come up.\"",
+			"src": "/assets-examples/image-cube.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "horizon",
+			"command": "image horizon --theme night --headline \"A workstation for your army of coding agents.\" --foot-right \"Effortless cloud coding agents\"",
+			"src": "/assets-examples/image-horizon.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "banner",
+			"command": "image banner --theme black --headline \"A workstation for your army of coding agents.\" --body \"Agents run in the cloud and let you know when they need input.\"",
+			"src": "/assets-examples/image-banner.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "loader",
+			"command": "image loader --theme light --headline \"Hoplite is almost out of beta.\" --body \"Thousands of threads run on Hoplite every day.\" --progress 58",
+			"src": "/assets-examples/image-loader.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "logo",
+			"command": "image logo --theme night --foot-right \"Effortless cloud coding agents\"",
+			"src": "/assets-examples/image-logo.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "partner",
+			"command": "image partner --theme light --headline \"Hoplite now works with Acme.\" --partner-name Acme --foot-right \"Effortless cloud coding agents\"",
+			"src": "/assets-examples/image-partner.png",
+			"width": 1200,
+			"height": 630
+		}
+	],
+	"social": [
+		{
+			"id": "square",
+			"command": "image globe --size square --theme night --headline \"Everything a swarm of agents needs.\" --body \"An orchestrator plans the work, runs subagents in parallel and checks what comes back.\" --note2 \"Every agent gets its own branch and its own sandbox.\"",
+			"src": "/assets-examples/social-square.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "portrait",
+			"command": "image cube --size portrait --theme night --headline \"Bring your own skills and MCP servers.\" --body \"Drive Hoplite from any MCP client through api.hoplite.sh/mcp.\" --note2 \"Approve sensitive actions when they come up.\"",
+			"src": "/assets-examples/social-portrait.png",
+			"width": 1080,
+			"height": 1350
+		},
+		{
+			"id": "story",
+			"command": "image horizon --size story --theme night --headline \"A workstation for your army of coding agents.\" --foot-right \"Effortless cloud coding agents\"",
+			"src": "/assets-examples/social-story.png",
+			"width": 1080,
+			"height": 1920
+		},
+		{
+			"id": "x-banner",
+			"command": "image banner --size x-banner --theme night --headline \"A workstation for your army of coding agents.\" --body \"Agents run in the cloud and let you know when they need input.\"",
+			"src": "/assets-examples/social-x-banner.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "linkedin-banner",
+			"command": "image globe --size linkedin-banner --theme night --headline \"Everything a swarm of agents needs.\" --body \"An orchestrator plans the work, runs subagents in parallel and checks what comes back.\" --note2 \"Every agent gets its own branch and its own sandbox.\"",
+			"src": "/assets-examples/social-linkedin-banner.png",
+			"width": 1584,
+			"height": 396
+		},
+		{
+			"id": "youtube-thumbnail",
+			"command": "image cube --size youtube-thumbnail --theme night --headline \"Bring your own skills and MCP servers.\" --body \"Drive Hoplite from any MCP client through api.hoplite.sh/mcp.\" --note2 \"Approve sensitive actions when they come up.\"",
+			"src": "/assets-examples/social-youtube-thumbnail.png",
+			"width": 1280,
+			"height": 720
+		},
+		{
+			"id": "avatar",
+			"command": "image logo --size avatar --theme night",
+			"src": "/assets-examples/social-avatar.png",
+			"width": 800,
+			"height": 800
+		}
+	],
+	"deck": [
+		{
+			"id": "cover",
+			"command": "deck cover --sample",
+			"src": "/assets-examples/deck/slide-01-cover.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "section",
+			"command": "deck section --sample",
+			"src": "/assets-examples/deck/slide-01-section.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "statement",
+			"command": "deck statement --sample",
+			"src": "/assets-examples/deck/slide-01-statement.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "bullets",
+			"command": "deck bullets --sample",
+			"src": "/assets-examples/deck/slide-01-bullets.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "stat",
+			"command": "deck stat --sample",
+			"src": "/assets-examples/deck/slide-01-stat.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "quote",
+			"command": "deck quote --sample",
+			"src": "/assets-examples/deck/slide-01-quote.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "image",
+			"command": "deck image --sample",
+			"src": "/assets-examples/deck/slide-01-image.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "end",
+			"command": "deck end --sample",
+			"src": "/assets-examples/deck/slide-01-end.png",
+			"width": 1920,
+			"height": 1080
+		}
+	],
+	"merch": [
+		{
+			"id": "tee-front",
+			"command": "merch tee-front --variant accent --sample",
+			"src": "/assets-examples/merch/tee-front-accent.png",
+			"width": 864,
+			"height": 1152
+		},
+		{
+			"id": "tee-back",
+			"command": "merch tee-back --variant accent --sample",
+			"src": "/assets-examples/merch/tee-back-accent.png",
+			"width": 864,
+			"height": 1152
+		},
+		{
+			"id": "poster",
+			"command": "merch poster --variant night --sample",
+			"src": "/assets-examples/merch/poster-night.png",
+			"width": 1314,
+			"height": 1746
+		},
+		{
+			"id": "mug-wrap",
+			"command": "merch mug-wrap --variant night --sample",
+			"src": "/assets-examples/merch/mug-wrap-night.png",
+			"width": 666,
+			"height": 270
+		},
+		{
+			"id": "sticker",
+			"command": "merch sticker --variant light --sample",
+			"src": "/assets-examples/merch/sticker-light.png",
+			"width": 234,
+			"height": 144
+		},
+		{
+			"id": "tote",
+			"command": "merch tote --variant ink --sample",
+			"src": "/assets-examples/merch/tote-ink.png",
+			"width": 864,
+			"height": 1008
+		}
+	],
+	"illustrate": [
+		{
+			"id": "globe",
+			"command": "illustrate globe --palette night",
+			"src": "/assets-examples/illustrate/globe.svg",
+			"width": 1200,
+			"height": 1200
+		},
+		{
+			"id": "dome",
+			"command": "illustrate dome --palette light",
+			"src": "/assets-examples/illustrate/dome.svg",
+			"width": 1600,
+			"height": 900
+		},
+		{
+			"id": "cube",
+			"command": "illustrate cube --palette light",
+			"src": "/assets-examples/illustrate/cube.svg",
+			"width": 1200,
+			"height": 1200
+		},
+		{
+			"id": "node",
+			"command": "illustrate node --palette night",
+			"src": "/assets-examples/illustrate/node.svg",
+			"width": 600,
+			"height": 600
+		},
+		{
+			"id": "loader",
+			"command": "illustrate loader --palette light",
+			"src": "/assets-examples/illustrate/loader.svg",
+			"width": 1600,
+			"height": 400
+		}
+	],
+	"video": [
+		{
+			"id": "globe",
+			"command": "video globe --size landscape --theme night --sample",
+			"src": "/assets-examples/video-globe.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "cube",
+			"command": "video cube --size landscape --theme light --sample",
+			"src": "/assets-examples/video-cube.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "loader",
+			"command": "video loader --size landscape --theme light --sample",
+			"src": "/assets-examples/video-loader.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "logo",
+			"command": "video logo --size landscape --theme night --sample",
+			"src": "/assets-examples/video-logo.png",
+			"width": 1920,
+			"height": 1080
+		}
+	],
+	"design": [
+		{
+			"id": "step 1",
+			"command": "design new globe --size x-banner --headline \"A workstation for your army of coding agents\" -o banner",
+			"src": "/assets-examples/design/step-1.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 2",
+			"command": "design revise banner \"make the globe a bit smaller\"",
+			"src": "/assets-examples/design/step-2.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 3",
+			"command": "design revise banner \"darker theme, logo top right\"",
+			"src": "/assets-examples/design/step-3.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 4",
+			"command": "design revise banner \"change the headline to \\\"A workstation for an army of *coding agents*\\\"\"",
+			"src": "/assets-examples/design/step-4.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 5",
+			"command": "design edit banner --set \"body=Every agent gets its own branch.\"",
+			"src": "/assets-examples/design/step-5.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 6",
+			"command": "design edit banner --template cube",
+			"src": "/assets-examples/design/step-6.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "step 7",
+			"command": "design undo banner",
+			"src": "/assets-examples/design/step-7.png",
+			"width": 1500,
+			"height": 500
+		},
+		{
+			"id": "size og",
+			"command": "design sizes banner --to og",
+			"src": "/assets-examples/design/size-og.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "size square",
+			"command": "design sizes banner --to square",
+			"src": "/assets-examples/design/size-square.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "size story",
+			"command": "design sizes banner --to story",
+			"src": "/assets-examples/design/size-story.png",
+			"width": 1080,
+			"height": 1920
+		}
+	],
+	"carousel": [
+		{
+			"id": "carousel/carousel-01-globe.png",
+			"command": "image --carousel carousel.json",
+			"src": "/assets-examples/carousel/carousel-01-globe.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "carousel/carousel-02-cube.png",
+			"command": "image --carousel carousel.json",
+			"src": "/assets-examples/carousel/carousel-02-cube.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "carousel/carousel-03-horizon.png",
+			"command": "image --carousel carousel.json",
+			"src": "/assets-examples/carousel/carousel-03-horizon.png",
+			"width": 1080,
+			"height": 1080
+		}
+	],
+	"refused": {
+		"command": "design revise banner \"make it purple with comic sans\"",
+		"text": "Nothing was changed.\n\"make it purple with comic sans\": Type comes from the brand: its faces, weights and case are fixed."
+	},
+	"loopVideo": "/assets-examples/globe-landscape-night.mp4"
+}
