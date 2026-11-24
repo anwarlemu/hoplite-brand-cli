@@ -10,6 +10,9 @@ import type { Design } from '../assets/og.js';
 import { imagesToPdf, type PdfPage } from '../assets/pdf.js';
 import { readPicture } from '../assets/picture.js';
 import { checkPlain } from '../design/plain.js';
+import { adapter } from '../design/adapter.js';
+import { checkDesign, checkText, composeInfo, errorsOf } from '../design/index.js';
+import { COMPOSED, composedSlide, composedTypes, drawComposed, type ComposedSlide } from '../assets/slides.js';
 import { cli } from '../lib/brand.js';
 import { emit } from '../lib/output.js';
 import { formatsFrom } from './image.js';
@@ -23,7 +26,7 @@ const camel = (s: string) => s.replace(/-(\w)/g, (_m, c: string) => c.toUpperCas
 export function deckCommand(program: Command) {
 	program
 		.command('deck [slide]')
-		.description('Slides at 1920 by 1080 (cover, section, statement, bullets, stat, quote, image, end): PNG per slide and one PDF')
+		.description('Slides at 1920 by 1080 (cover, section, statement, bullets, stat, quote, image, end, agenda, timeline, team, chart, comparison, image-grid, qa): PNG per slide and one PDF')
 		.option('-i, --input <file>', 'deck.json: { "slides": [ { "type": "cover", "title": "..." }, ... ] }')
 		.option('--slide <type>', 'one slide of this type, from flags')
 		.option('--theme <name>', 'light, night or black (default: the type\'s)')
@@ -75,6 +78,27 @@ function pageOf(d: Design, pictures: Pictures): PdfPage {
 	return toRgb(s);
 }
 
+/** A slide of one of the composed types: its words checked against what it takes, drawn with the blocks, checked. */
+async function composed(id: ComposedSlide, s: Slide, base: string, formats: Format[], scale: number, sample: boolean) {
+	const def = COMPOSED[id];
+	const slots: Record<string, string> = {};
+	for (const [k, v] of Object.entries(s)) {
+		if (['type', 'theme', 'seed', 'sample', 'images'].includes(k)) continue;
+		const key = k === 'headline' ? 'title' : k;
+		if (!def.slots.includes(key)) throw new Error(`A ${id} slide does not take "${k}". It takes ${def.slots.map((x) => `"${x}"`).join(', ')}${id === 'image-grid' ? ' and "images"' : ''}.`);
+		slots[key] = Array.isArray(v) ? (key === 'rows' ? v.join('\n') : v.join(' | ')) : String(v);
+	}
+	if (sample) for (const [k, v] of Object.entries(def.sample)) slots[k] ??= v;
+	for (const r of def.required) if (!slots[r]?.trim()) throw new Error(`A ${id} slide needs "${r}". Sample words fill it in with --sample.`);
+	const paths = Array.isArray(s.images) ? (s.images as string[]) : [];
+	const pictures = await Promise.all(paths.map((p) => readPicture(base, p, 1600)));
+	const doc = { ...composedSlide(id, slots, typeof s.theme === 'string' ? s.theme : 'light', typeof s.seed === 'number' ? s.seed : 3, pictures.length), brand: adapter.brand };
+	const r = drawComposed(doc, pictures, formats.filter((f) => f !== 'pdf'), scale);
+	const findings = errorsOf(checkDesign({ doc, info: composeInfo(adapter, doc), layers: r.layers, adapter, png: r.files.png }));
+	if (findings.length) throw new Error(`it breaks a rule, so nothing was written.\n${checkText(findings)}`);
+	return { id, r, page: formats.includes('pdf') ? r.page : undefined };
+}
+
 /** A slide's copy, as it was passed. */
 const copyOf = (d: Design) => Object.fromEntries(Object.entries(d.copy).filter(([, v]) => v.trim()));
 
@@ -82,7 +106,7 @@ async function runDeck(positional: string | undefined, o: Opts) {
 	const cwd = process.cwd();
 	if (o.list) {
 		const cat = deckCatalog();
-		emit(o, cat, () => cat.slides.map((s) => `${s.id.padEnd(10)} ${s.description} Slots: ${s.slots.map((x) => (s.required.includes(x) ? `${x} (needed)` : x)).join(', ')}. Theme: ${s.theme}.`).join('\n'));
+		emit(o, cat, () => [...cat.slides.map((s) => `${s.id.padEnd(10)} ${s.description} Slots: ${s.slots.map((x) => (s.required.includes(x) ? `${x} (needed)` : x)).join(', ')}. Theme: ${s.theme}.`), ...composedTypes().map((t) => `${t.padEnd(10)} ${COMPOSED[t].description} Slots: ${COMPOSED[t].slots.map((x) => (COMPOSED[t].required.includes(x) ? `${x} (needed)` : x)).join(', ')}.`)].join('\n'));
 		return;
 	}
 	const formats = String(o.format) === 'both' ? (['png', 'pdf'] as Format[]) : formatsFrom(o.format, ['png', 'pdf']);
@@ -120,8 +144,16 @@ async function runDeck(positional: string | undefined, o: Opts) {
 	const drawn = [];
 	for (const [i, s] of slides.entries()) {
 		if (!s || typeof s.type !== 'string') throw new Error(`Slide ${i + 1} needs a "type" (${slideTypes().join(', ')}).`);
-		const id = pick('slide type', s.type, slideTypes());
+		const id = pick('slide type', s.type, [...slideTypes(), ...composedTypes()]);
 		if (s.image && id !== 'image') throw new Error(`Slide ${i + 1} (${id}): "image" goes with the image slide.`);
+		if ((composedTypes() as string[]).includes(id)) {
+			try {
+				drawn.push(await composed(id as ComposedSlide, s, base, formats, scale, o.sample === true || s.sample === true));
+			} catch (err) {
+				throw new Error(`Slide ${i + 1} (${id}): ${(err as Error).message}`);
+			}
+			continue;
+		}
 		try {
 			const design = slideDesign({ ...s, seed: num('seed', s.seed, 1, 1_000_000_000, { integer: true }), sample: o.sample === true || s.sample === true, type: id });
 			const pictures = { picture: await picture(base, s.image) };

@@ -167,6 +167,18 @@ describe('the logo', () => {
 	});
 });
 
+describe('more slides', () => {
+	it('draws agenda, timeline, team, chart, comparison, image grid and questions slides, checked, and needs their words', () => {
+		const img = join(__dirname, '../../brand/reference/site-home-desktop.jpg');
+		writeFileSync(join(tmp, 'more.json'), JSON.stringify({ slides: [...['agenda', 'timeline', 'team', 'chart', 'comparison', 'qa'].map((type) => ({ type, sample: true })), { type: 'chart', kind: 'donut', data: 'Plan 40 | Build 35 | Review 25' }, { type: 'image-grid', images: [img, img] }] }));
+		const r = run(['deck', '--input', 'more.json', '--format', 'png,pdf', '--out', 'more', '--json']);
+		expect(r.status, r.stderr + r.stdout).toBe(0);
+		expect(JSON.parse(r.stdout).files.find((f: { format: string }) => f.format === 'pdf').pages).toBe(8);
+		writeFileSync(join(tmp, 'bad.json'), JSON.stringify({ slides: [{ type: 'timeline' }] }));
+		expect(run(['deck', '--input', 'bad.json']).stderr).toContain('needs "items"');
+	});
+});
+
 describe('starters', () => {
 	it('every starter draws clean with its sample words, and refuses to draw without words it needs', { timeout: 300_000 }, () => {
 		const img = join(__dirname, '../../brand/reference/site-home-desktop.jpg');
