@@ -30,6 +30,7 @@ export function videoCommand(program: Command) {
 		.option('-i, --image <file>', 'globe, cube, horizon: any picture, in the drawing\'s place')
 		.option('--foot-left <text>', 'horizon, logo: the foot line\'s left side')
 		.option('--foot-right <text>', 'horizon, logo: the foot line\'s right side')
+		.option('--partner-name <text>', 'partner: the partner\'s name')
 		.option('--stat <text>', 'stat: the figure it counts up to ("42%", "1,000")')
 		.option('--label <text>', 'stat: the line under the figure')
 		.option('--name <text>', 'lower-third: the name')

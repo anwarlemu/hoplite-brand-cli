@@ -12,7 +12,7 @@ import { frameOf, themeNames, type Design, type Template } from './og.js';
 // way the brand's website moves. Every frame is a pure function of its time, so the same inputs give the same frames.
 // ffmpeg encodes MP4 (H.264) and WebM (VP9) when it is on the PATH; without it, the frames are written as PNG.
 
-export type VideoTemplate = 'globe' | 'cube' | 'horizon' | 'loader' | 'logo';
+export type VideoTemplate = 'globe' | 'cube' | 'horizon' | 'banner' | 'partner' | 'loader' | 'logo';
 type Curve = [number, number, number, number];
 type VideoDoc = { fps: number; sizes: Record<string, [number, number]>; curves: Record<'turn' | 'fill' | 'pop' | 'draw', Curve>; templates: Record<VideoTemplate, { name: string; from: Template; seconds: number; loop: boolean; description: string }> };
 

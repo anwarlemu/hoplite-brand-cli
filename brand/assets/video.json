@@ -12,6 +12,8 @@
 		"globe": { "name": "Globe", "from": "globe", "seconds": 8, "loop": true, "description": "The globe template with its dashes marching and its nodes turning a sixth of a turn every 4 seconds; seamless loop." },
 		"cube": { "name": "Cube", "from": "cube", "seconds": 8, "loop": true, "description": "The cube template with its dashes marching and its nodes turning; seamless loop." },
 		"horizon": { "name": "Horizon", "from": "horizon", "seconds": 8, "loop": true, "description": "The centered headline over the marching dome, its pole node turning; seamless loop." },
+		"banner": { "name": "Header", "from": "banner", "seconds": 8, "loop": true, "description": "The header: the whole globe beside the words, its dashes marching and its nodes turning; seamless loop." },
+		"partner": { "name": "Lockup", "from": "partner", "seconds": 8, "loop": true, "description": "The lockup beside a partner's name over the marching dome (needs --partner-name); seamless loop." },
 		"loader": { "name": "Loader", "from": "loader", "seconds": 4, "loop": false, "description": "The bar fills from 4% to the progress on the site's upload curve, then holds while its dashes march." },
 		"logo": { "name": "Logo", "from": "logo", "seconds": 6, "loop": false, "description": "The lockup arrives (92% scale and no opacity to rest) over the dome, then the dome's dashes march and its nodes turn." }
 	}
