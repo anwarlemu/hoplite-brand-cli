@@ -13,7 +13,7 @@ type Opts = Record<string, string | boolean | undefined> & { json?: boolean };
 export function merchCommand(program: Command) {
 	program
 		.command('merch [item]')
-		.description('Merch print files (cap, tee front and back, hoodie, tote, mug wrap, sticker with die line, poster): SVG at physical size and 300 dpi PNG with bleed')
+		.description('Merch print files (cap, tee front and back, hoodie, tote, mug wrap, sticker with die line, sticker sheet, posters at 18x24, A2 and A3, notebook, lanyard, socks): SVG at physical size, 300 dpi PNG and PDF with bleed')
 		.option('--item <id>', 'cap-front, tee-front, tee-back, hoodie-front, tote, mug-wrap, sticker or poster')
 		.option('-v, --variant <id>', 'light or night (theme ground to the bleed); accent, ink or light-ink (transparent ground); each item names its own')
 		.option('--theme <name>', 'the same as --variant')
