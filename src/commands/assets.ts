@@ -2,6 +2,7 @@ import type { Command } from 'commander';
 import { unknown } from '../assets/io.js';
 import { deckCommand } from './deck.js';
 import { designCommand } from './design.js';
+import { starterCommand } from './starter.js';
 import { imageCommand } from './image.js';
 import { manifestCommand } from './manifest.js';
 import { merchCommand } from './merch.js';
@@ -15,6 +16,7 @@ import { registerFigma } from './figma.js';
 export function assets(program: Command) {
 	imageCommand(program);
 	designCommand(program);
+	starterCommand(program);
 	deckCommand(program);
 	videoCommand(program);
 	merchCommand(program);

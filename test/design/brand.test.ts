@@ -13,6 +13,7 @@ import { pictureFrom } from '../../src/assets/picture.js';
 import { plain, wordsOf } from '../../src/assets/text.js';
 import { PLATFORMS } from '../../src/design/platforms.js';
 import { adapter } from '../../src/design/adapter.js';
+import { STARTERS } from '../../src/assets/starters.js';
 import { checkDesign, create, errorsOf } from '../../src/design/index.js';
 import { buildIllustration } from '../../src/illustrate/build.js';
 
@@ -163,6 +164,20 @@ describe('the logo', () => {
 		}
 		expect(problems.join('\n')).toBe('');
 		expect(drawn).toBeGreaterThan(200);
+	});
+});
+
+describe('starters', () => {
+	it('every starter draws clean with its sample words, and refuses to draw without words it needs', { timeout: 300_000 }, () => {
+		const img = join(__dirname, '../../brand/reference/site-home-desktop.jpg');
+		for (const s of STARTERS) {
+			const pics = s.blocks.filter(([t]) => t === 'picture').flatMap(([, , id]) => ['--image', `${id ?? 'picture'}=${img}`]);
+			const r = run(['starter', s.id, '--sample', ...pics, '-o', `st-${s.id}`, '--json']);
+			expect(r.status, `${s.id}: ${r.stdout}${r.stderr}`).toBe(0);
+		}
+		const bare = run(['starter', 'quote-card']);
+		expect(bare.status).toBe(1);
+		expect(bare.stderr).toContain('--set quote.text');
 	});
 });
 
