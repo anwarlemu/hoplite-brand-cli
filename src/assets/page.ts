@@ -16,6 +16,8 @@ export const SECTIONS: SectionInfo[] = [
 	{ type: 'features', description: 'Numbered steps or features, each in a frame of corner ticks.', copy: [{ id: 'title' }, { id: 'lead' }, { id: 'link' }, { id: 'link-href' }], items: { count: [1, 8], copy: [{ id: 'title', required: true }, { id: 'description', required: true }] } },
 	{ type: 'testimonial', description: 'One quote with a role at a company (Acme), inside corner ticks.', copy: [{ id: 'quote', required: true }, { id: 'role', required: true }, { id: 'company', required: true }] },
 	{ type: 'pricing', description: 'Plans side by side: a name, a price, a line, the key and what is included.', copy: [{ id: 'title' }, { id: 'lead' }], items: { count: [1, 4], copy: [{ id: 'name', required: true }, { id: 'price', required: true }, { id: 'unit' }, { id: 'description', required: true }, { id: 'action', required: true }, { id: 'action-href' }, { id: 'features' }] } },
+	{ type: 'stats', description: 'A row of figures, each over a mono label (your own figures).', copy: [{ id: 'title' }], items: { count: [1, 3], copy: [{ id: 'value', required: true }, { id: 'label', required: true }] } },
+	{ type: 'newsletter', description: 'The newsletter band: heading, lead, the email field and the key.', copy: [{ id: 'title', required: true }, { id: 'lead' }, { id: 'action', required: true }, { id: 'note' }] },
 	{ type: 'faq', description: 'Questions and answers in ruled rows.', copy: [{ id: 'title' }, { id: 'lead' }], items: { ...ITEM, count: [1, 20], copy: [{ id: 'question', required: true }, { id: 'answer', required: true }] } },
 	{ type: 'cta', description: 'The closing call to action inside corner ticks.', copy: [{ id: 'title', required: true }, { id: 'lead' }, { id: 'primary' }, { id: 'primary-href' }, { id: 'secondary' }, { id: 'secondary-href' }] },
 	{ type: 'footer', description: 'The footer: the lockup and a line, columns of links, the copyright.', copy: [{ id: 'tagline' }, { id: 'copyright' }], items: { count: [0, 24], copy: [{ id: 'column', required: true }, { id: 'label', required: true }, { id: 'href' }] } },
@@ -64,6 +66,14 @@ function react(o: Outline): Record<string, string> {
 			case 'pricing':
 				use('@/components/blocks/pricing-table', 'PricingTable');
 				parts.push(`<PricingTable title=${jsx(c.title)} lead=${jsx(c.lead)} yearlyLabel="" plans={${JSON.stringify(items.map((i, n) => ({ name: i.name, price: i.price, ...(i.unit ? { unit: i.unit } : {}), description: i.description, action: { label: i.action, href: href(i['action-href']), primary: n === Math.min(1, items.length - 1) }, ...(i.features ? { features: list(i.features) } : {}) })))}} />`);
+				break;
+			case 'stats':
+				use('@/components/blocks/stats', 'Stats');
+				parts.push(`<Stats${c.title ? ` title=${jsx(c.title)}` : ''} stats={${JSON.stringify(items.map((i) => ({ value: i.value, label: i.label })))}} />`);
+				break;
+			case 'newsletter':
+				use('@/components/blocks/newsletter', 'Newsletter');
+				parts.push(`<Newsletter title=${jsx(c.title)} lead=${jsx(c.lead)} action=${js(c.action!)}${c.note ? ` note=${jsx(c.note)}` : ''} />`);
 				break;
 			case 'faq':
 				use('@/components/blocks/faq', 'Faq');
@@ -120,6 +130,12 @@ function html(o: Outline): Record<string, string> {
 				break;
 			case 'pricing':
 				out.push(`<section>${c.title ? `<h2>${esc(c.title)}</h2>` : ''}${c.lead ? `<p class="ds-lead">${esc(c.lead)}</p>` : ''}<div class="ds-grid">${items.map((i) => `<article class="ds-frame"><h3>${esc(i.name!)}</h3><p class="ds-price">${esc(i.price!)}${i.unit ? ` <span class="ds-label">${esc(i.unit)}</span>` : ''}</p><p>${esc(i.description!)}</p>${key(i.action, i['action-href'])}${list(i.features).length ? `<ul>${list(i.features).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div></section>`);
+				break;
+			case 'stats':
+				out.push(`<section>${c.title ? `<h2>${esc(c.title)}</h2>` : ''}<dl class="ds-grid">${items.map((i) => `<div><dd class="ds-price">${esc(i.value!)}</dd><dt class="ds-label">${esc(i.label!)}</dt></div>`).join('')}</dl></section>`);
+				break;
+			case 'newsletter':
+				out.push(`<section><div class="ds-frame"><h2>${esc(c.title!)}</h2>${c.lead ? `<p class="ds-lead">${esc(c.lead)}</p>` : ''}<form class="ds-actions"><label class="ds-label" for="email">Email</label><input id="email" type="email" name="email" required style="height:2.5rem;border:1px solid var(--ds-color-border-field);background:transparent;padding:0 .75rem"><button class="ds-key" type="submit">${esc(c.action!)}</button></form>${c.note ? `<p class="ds-label">${esc(c.note)}</p>` : ''}</div></section>`);
 				break;
 			case 'faq':
 				out.push(`<section>${c.title ? `<h2>${esc(c.title)}</h2>` : ''}${c.lead ? `<p class="ds-lead">${esc(c.lead)}</p>` : ''}${items.map((i) => `<details><summary>${esc(i.question!)}</summary><p>${esc(i.answer!)}</p></details>`).join('')}</section>`);

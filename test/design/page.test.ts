@@ -17,6 +17,8 @@ const OUTLINE = {
 		{ type: 'testimonial', copy: { quote: 'We review pull requests instead of terminals.', role: 'Head of platform', company: 'Acme' } },
 		{ type: 'pricing', copy: { title: 'Plans' }, items: [{ name: 'Free', price: '$0', description: 'One agent.', action: 'Start free', features: 'One seat | Community support' }, { name: 'Team', price: '$40', unit: 'per seat', description: 'A swarm.', action: 'Start a trial' }] },
 		{ type: 'faq', copy: { title: 'Questions' }, items: [{ question: 'Is there a free plan?', answer: 'Yes, with monthly credits.' }] },
+		{ type: 'stats', items: [{ value: '3x', label: 'more pull requests' }] },
+		{ type: 'newsletter', copy: { title: 'Monthly notes', action: 'Subscribe' } },
 		{ type: 'text', copy: { title: 'Why it matters', body: 'Agents need their own sandboxes.' } },
 		{ type: 'cta', copy: { title: 'Put your agents to work.', primary: 'Start building' } },
 		{ type: 'footer', copy: { tagline: 'Agents at work.', copyright: '© 2026 Acme' }, items: [{ column: 'Product', label: 'Pricing', href: '/pricing' }, { column: 'Legal', label: 'Privacy' }] },
@@ -28,7 +30,7 @@ describe('page compose', () => {
 		expect(() => validateOutline(adapter, { sections: [{ type: 'carousel' }] })).toThrow(/no section "carousel"/);
 		expect(() => validateOutline(adapter, { sections: [{ type: 'hero', copy: {} }] })).toThrow(/needs "title"/);
 		expect(() => validateOutline(adapter, { sections: [{ type: 'hero', copy: { title: 'x', color: 'red' } }] })).toThrow(/does not take "color"/);
-		expect(validateOutline(adapter, OUTLINE).sections).toHaveLength(10);
+		expect(validateOutline(adapter, OUTLINE).sections).toHaveLength(12);
 	});
 
 	it('writes a React page that type-checks against the library with every prop given, and plain HTML with only the outline\'s words', { timeout: 180_000 }, async () => {
