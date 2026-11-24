@@ -236,3 +236,21 @@ describe('the command', () => {
 		expect(doc.design.rules.length).toBeGreaterThan(8);
 	});
 });
+
+describe('icons, emails and motion pieces', () => {
+	it('writes the icon set, emails with only the words passed, and the stat and lower-third stills', () => {
+		const icons = run(['icons', '--out', 'ic', '--json']);
+		expect(icons.status, icons.stderr).toBe(0);
+		expect(readFileSync(join(tmp, 'ic', 'favicon.ico')).readUInt16LE(4)).toBe(3);
+		writeFileSync(join(tmp, 'n.json'), JSON.stringify({ title: 'What shipped', stories: [{ title: 'Reviews', text: 'Before you look.' }] }));
+		expect(run(['email', 'newsletter', '-i', 'n.json', '-o', 'n.html']).status).toBe(0);
+		const html = readFileSync(join(tmp, 'n.html'), 'utf8').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+		expect(html).toContain('What shipped');
+		expect(html).not.toMatch(/Read more|Unsubscribe|Total/);
+		writeFileSync(join(tmp, 'a.json'), JSON.stringify({ title: 'x' }));
+		expect(run(['email', 'announcement', '-i', 'a.json']).stderr).toContain('needs "body"');
+		expect(run(['video', 'stat', '--stat', '1,240', '--still', '3', '--out', 'stat.png']).status).toBe(0);
+		expect(run(['video', 'lower-third', '--name', 'Head of platform', '--still', '2', '--out', 'lt.png']).status).toBe(0);
+		expect(run(['video', 'stat', '--still', '1']).stderr).toContain('needs --stat');
+	});
+});
