@@ -7,7 +7,8 @@ import { checkInteractions } from './check-interactions.mjs';
 
 const base = process.env.DOCS_URL ?? 'http://localhost:4645';
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined });
-const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+// Dates and numbers read as the examples write them (en-US), whatever the machine's locale.
+const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, locale: 'en-US' });
 const errors = [];
 page.on('pageerror', error => errors.push(error.message));
 // Open-state examples (a dialog, menu or sheet shown open) take focus as they mount. On a docs page they sit in

@@ -1,0 +1,23 @@
+{
+	"version": 1,
+	"brand": "hoplite-ds",
+	"kind": "image",
+	"template": "globe",
+	"size": {
+		"id": "x-banner",
+		"width": 1500,
+		"height": 500
+	},
+	"theme": "light",
+	"copy": {
+		"headline": "A workstation for your army of coding agents"
+	},
+	"images": {},
+	"seed": 3,
+	"options": {
+		"lockup": "accent"
+	},
+	"layers": {},
+	"history": [],
+	"future": []
+}
