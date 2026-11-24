@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 export type Example = { id: string; command: string; src: string; width: number; height: number };
-export type Examples = { image: Example[]; social: Example[]; deck: Example[]; merch: Example[]; illustrate: Example[]; video: Example[]; design: Example[]; carousel: Example[]; refused?: { command: string; text: string }; loopVideo?: string };
+export type Examples = { image: Example[]; social: Example[]; deck: Example[]; merch: Example[]; illustrate: Example[]; video: Example[]; design: Example[]; carousel: Example[]; starters: Example[]; icons: Example[]; refused?: { command: string; text: string }; loopVideo?: string };
 
 /** The gallery files, written by scripts/build-assets-docs.mjs, which runs the CLI itself. */
 export const examples = JSON.parse(readFileSync(path.join(process.cwd(), "public", "assets-examples", "examples.json"), "utf8")) as Examples;

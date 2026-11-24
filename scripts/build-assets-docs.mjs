@@ -10,7 +10,7 @@ const out = join(root, 'apps', 'www', 'public', 'assets-examples');
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const cli = (args) => JSON.parse(execFileSync('node', [join(root, 'bin.js'), ...args, '--json'], { cwd: out, encoding: 'utf8', maxBuffer: 1 << 26 }));
-const ex = { image: [], social: [], deck: [], merch: [], illustrate: [], video: [], design: [], carousel: [] };
+const ex = { image: [], social: [], deck: [], merch: [], illustrate: [], video: [], design: [], carousel: [], starters: [], icons: [] };
 const add = (group, id, command, file, width, height) => ex[group].push({ id, command, src: `/assets-examples/${file}`, width, height });
 
 // Copy is passed, as a person passes it; nothing is drawn that is not. The sample copy of brand/assets/image.json.
@@ -85,5 +85,22 @@ if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status === 0) {
 	cli(['video', 'globe', '--size', 'landscape', '--theme', 'night', '--sample', '--format', 'mp4', '--fps', '24', '--out', '.']);
 	ex.loopVideo = '/assets-examples/globe-landscape-night.mp4';
 }
+// Starters, with their sample words, and the new slides, motion stills and icons.
+mkdirSync(join(out, 'starters'), { recursive: true });
+const shot = join(root, 'brand', 'reference', 'site-home-desktop.jpg');
+for (const st of cli(['starter', '--list']).starters) {
+	const pics = st.blocks.filter((b) => ['picture', 'before', 'after'].includes(b)).flatMap((b) => ['--image', `${b}=${shot}`]);
+	const r = cli(['starter', st.id, '--sample', ...pics, '-o', `starters/${st.id}`]);
+	rmSync(join(out, 'starters', `${st.id}.design.json`));
+	add('starters', st.id, `starter ${st.id} --sample`, `starters/${st.id}.png`, r.size.width, r.size.height);
+}
+writeFileSync(join(out, 'more-deck.json'), JSON.stringify({ slides: ['agenda', 'timeline', 'team', 'chart', 'comparison', 'qa'].map((type) => ({ type, sample: true })) }));
+cli(['deck', '--input', 'more-deck.json', '--format', 'png', '--out', 'deck-more']);
+rmSync(join(out, 'more-deck.json'));
+['agenda', 'timeline', 'team', 'chart', 'comparison', 'qa'].forEach((t, i) => add('deck', t, `deck (a ${t} slide, --sample)`, `deck-more/slide-${String(i + 1).padStart(2, '0')}-${t}.png`, 1920, 1080));
+cli(['video', 'stat', '--sample', '--size', 'landscape', '--still', '3', '--out', 'video-stat.png']);
+add('video', 'stat', 'video stat --sample', 'video-stat.png', 1920, 1080);
+cli(['icons', '--out', 'icons']);
+for (const f of ['icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png', 'favicon-32.png']) add('icons', f, 'icons', `icons/${f}`, 512, 512);
 writeFileSync(join(out, 'examples.json'), `${JSON.stringify(ex, null, '\t')}\n`);
 console.log(`asset examples: ${Object.values(ex).filter(Array.isArray).reduce((n, l) => n + l.length, 0)} files in apps/www/public/assets-examples`);

@@ -119,11 +119,16 @@ Run these commands with `npx hoplite-ds` after installing the CLI.
 | `manifest --json` | Every command, asset template, size, slot, theme, slide, video, merch item, subject, lockup and rule (alias `describe`). |
 | `image <template>` | Share images and social posts (globe, cube, horizon, banner, loader, logo, partner) at every platform size, several at once or as a numbered carousel, as PNG, SVG, JPEG, WebP and PDF. Only the copy you pass is drawn, whole; `--sample` fills in the rest. |
 | `design <command>` | Make a design and revise it until it is right: `new`, `revise "bigger headline, logo top right"`, `edit`, `undo`, `redo`, `history`, `show`, `variants`, `sizes`, `compare`, `render`, `check`. |
+| `starter <name>` | Compose layouts for cards, documents, ads and backgrounds (`starter --list`); only your words, or `--sample`. |
+| `icons` | The favicon set and app icons from the brand's app icon. |
+| `email <kind>` | Newsletter, announcement, receipt and password-reset emails as plain HTML tables. |
 | `deck` | Slides at 1920 by 1080 from a JSON file: a PNG per slide and one PDF. |
 | `video <template>` | Motion pieces that move as the website moves, as MP4 and WebM through ffmpeg, or one `--still` frame. |
 | `merch <item>` | Print files at real size with bleed and safe area (tees, hoodie, cap, tote, mug wrap, sticker with die line, poster). |
 | `illustrate <subject>` | The brand's line drawings as code (globe, dome, cube, node, loader, or a picture in a window): SVG and PNG. Rules: `brand/illustration.md`. |
 | `figma <action>` | Tokens as Figma variables, push, pull and check: writes files and prints the Figma MCP calls in order. |
+
+Anything no template covers: `design new compose --size <id>` and `design compose add <file> <block>` place the brand's blocks (headline, body, badge, logo, picture, art, rules, card, stat, quote, list, button, search, chart, table, code, divider) on a grid; `design page compose outline.json` writes a page as React and plain HTML. `manifest --json` has a table from what you need to the command.
 
 Revising a design: `design new globe --size x-banner --headline "..." -o banner` writes a small file and its picture; look at it, `design revise banner "darker theme, smaller globe"` (or `design edit` for exact changes), and repeat. Every write is checked: words whole, nothing invented, no overlaps, contrast, the logo's size and clear space, platform safe areas. Errors change nothing. `src/design/` is the same in every brand's CLI except `adapter.ts` and `plain.ts`.
 

@@ -88,6 +88,27 @@ Start with `{{cli}} manifest --json` (alias `describe`): it lists every asset co
 - Figma: `{{cli}} figma tokens | push | pull | check` writes files and prints the Figma MCP calls in order; the CLI never calls Figma itself.
 - Never put third-party logos, real people's names or real testimonials in an asset: use Acme and a role ("Head of engineering, Acme"), or the user's own files through `--image` and `--partner`.
 
+## I need ... (the command)
+
+| I need | Run |
+| --- | --- |
+| A post, link preview, banner, header, thumbnail, pin or story | `{{cli}} image <template> --size <platform>` (several: `--size og,story`) |
+| To change it until the person is happy | `{{cli}} design new <template> ...`, then `design revise` or `design edit` |
+| A layout no template has | `{{cli}} design new compose --size <id>`, then `design compose add <file> <block> ...` |
+| A quote, stat, launch, pricing, event, hiring, comparison, chart or flow card | `{{cli}} starter <name> --set block.slot="..."` (`starter --list`) |
+| A one-pager, case study, report cover, letterhead, business card, signature, name tag or certificate | `{{cli}} starter <name> --set ... --format pdf` |
+| A display ad (IAB sizes) | `{{cli}} starter ad-medium-rectangle` (and the other `ad-` starters) |
+| A carousel | `{{cli}} image --carousel slides.json` |
+| Slides | `{{cli}} deck --input deck.json` (agenda, timeline, team, chart, comparison, image-grid and qa too) |
+| Motion | `{{cli}} video <template or stat or lower-third> --format mp4,webm,gif` |
+| Favicons and app icons | `{{cli}} icons` |
+| A video-call background or a wallpaper | `{{cli}} starter meeting-background` (or `desktop-wallpaper`, `phone-wallpaper`) |
+| Print | `{{cli}} merch <item>` |
+| An email | `{{cli}} email <newsletter or announcement or receipt or password-reset> --input words.json` |
+| A web page | `{{cli}} design page compose outline.json`, or `add` the library's blocks |
+
+Every one of these draws only the words passed (or `--sample`), keeps them whole, and is checked against the brand.
+
 ## Revising a design
 
 When the person will want changes (a banner, a post, a slide), work on a design file instead of a one-off image:

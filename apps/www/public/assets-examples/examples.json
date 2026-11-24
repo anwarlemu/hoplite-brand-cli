@@ -157,6 +157,48 @@
 			"src": "/assets-examples/deck/slide-01-end.png",
 			"width": 1920,
 			"height": 1080
+		},
+		{
+			"id": "agenda",
+			"command": "deck (a agenda slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-01-agenda.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "timeline",
+			"command": "deck (a timeline slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-02-timeline.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "team",
+			"command": "deck (a team slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-03-team.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "chart",
+			"command": "deck (a chart slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-04-chart.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "comparison",
+			"command": "deck (a comparison slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-05-comparison.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "qa",
+			"command": "deck (a qa slide, --sample)",
+			"src": "/assets-examples/deck-more/slide-06-qa.png",
+			"width": 1920,
+			"height": 1080
 		}
 	],
 	"merch": [
@@ -268,6 +310,13 @@
 			"src": "/assets-examples/video-logo.png",
 			"width": 1920,
 			"height": 1080
+		},
+		{
+			"id": "stat",
+			"command": "video stat --sample",
+			"src": "/assets-examples/video-stat.png",
+			"width": 1920,
+			"height": 1080
 		}
 	],
 	"design": [
@@ -365,9 +414,272 @@
 			"height": 1080
 		}
 	],
+	"starters": [
+		{
+			"id": "quote-card",
+			"command": "starter quote-card --sample",
+			"src": "/assets-examples/starters/quote-card.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "stat-card",
+			"command": "starter stat-card --sample",
+			"src": "/assets-examples/starters/stat-card.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "customer-story",
+			"command": "starter customer-story --sample",
+			"src": "/assets-examples/starters/customer-story.png",
+			"width": 1200,
+			"height": 675
+		},
+		{
+			"id": "launch-card",
+			"command": "starter launch-card --sample",
+			"src": "/assets-examples/starters/launch-card.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "changelog-card",
+			"command": "starter changelog-card --sample",
+			"src": "/assets-examples/starters/changelog-card.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "feature-card",
+			"command": "starter feature-card --sample",
+			"src": "/assets-examples/starters/feature-card.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "comparison",
+			"command": "starter comparison --sample",
+			"src": "/assets-examples/starters/comparison.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "pricing-card",
+			"command": "starter pricing-card --sample",
+			"src": "/assets-examples/starters/pricing-card.png",
+			"width": 1080,
+			"height": 1350
+		},
+		{
+			"id": "event-card",
+			"command": "starter event-card --sample",
+			"src": "/assets-examples/starters/event-card.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "hiring-card",
+			"command": "starter hiring-card --sample",
+			"src": "/assets-examples/starters/hiring-card.png",
+			"width": 1080,
+			"height": 1080
+		},
+		{
+			"id": "screenshot",
+			"command": "starter screenshot --sample",
+			"src": "/assets-examples/starters/screenshot.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "before-after",
+			"command": "starter before-after --sample",
+			"src": "/assets-examples/starters/before-after.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "chart-card",
+			"command": "starter chart-card --sample",
+			"src": "/assets-examples/starters/chart-card.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "flow-diagram",
+			"command": "starter flow-diagram --sample",
+			"src": "/assets-examples/starters/flow-diagram.png",
+			"width": 1200,
+			"height": 630
+		},
+		{
+			"id": "one-pager",
+			"command": "starter one-pager --sample",
+			"src": "/assets-examples/starters/one-pager.png",
+			"width": 2480,
+			"height": 3508
+		},
+		{
+			"id": "case-study",
+			"command": "starter case-study --sample",
+			"src": "/assets-examples/starters/case-study.png",
+			"width": 2550,
+			"height": 3300
+		},
+		{
+			"id": "report-cover",
+			"command": "starter report-cover --sample",
+			"src": "/assets-examples/starters/report-cover.png",
+			"width": 2480,
+			"height": 3508
+		},
+		{
+			"id": "letterhead",
+			"command": "starter letterhead --sample",
+			"src": "/assets-examples/starters/letterhead.png",
+			"width": 2480,
+			"height": 3508
+		},
+		{
+			"id": "business-card",
+			"command": "starter business-card --sample",
+			"src": "/assets-examples/starters/business-card.png",
+			"width": 1050,
+			"height": 600
+		},
+		{
+			"id": "email-signature",
+			"command": "starter email-signature --sample",
+			"src": "/assets-examples/starters/email-signature.png",
+			"width": 1200,
+			"height": 300
+		},
+		{
+			"id": "email-header",
+			"command": "starter email-header --sample",
+			"src": "/assets-examples/starters/email-header.png",
+			"width": 1200,
+			"height": 400
+		},
+		{
+			"id": "name-tag",
+			"command": "starter name-tag --sample",
+			"src": "/assets-examples/starters/name-tag.png",
+			"width": 1200,
+			"height": 1800
+		},
+		{
+			"id": "certificate",
+			"command": "starter certificate --sample",
+			"src": "/assets-examples/starters/certificate.png",
+			"width": 3300,
+			"height": 2550
+		},
+		{
+			"id": "ad-medium-rectangle",
+			"command": "starter ad-medium-rectangle --sample",
+			"src": "/assets-examples/starters/ad-medium-rectangle.png",
+			"width": 300,
+			"height": 250
+		},
+		{
+			"id": "ad-large-rectangle",
+			"command": "starter ad-large-rectangle --sample",
+			"src": "/assets-examples/starters/ad-large-rectangle.png",
+			"width": 336,
+			"height": 280
+		},
+		{
+			"id": "ad-leaderboard",
+			"command": "starter ad-leaderboard --sample",
+			"src": "/assets-examples/starters/ad-leaderboard.png",
+			"width": 728,
+			"height": 90
+		},
+		{
+			"id": "ad-half-page",
+			"command": "starter ad-half-page --sample",
+			"src": "/assets-examples/starters/ad-half-page.png",
+			"width": 300,
+			"height": 600
+		},
+		{
+			"id": "ad-mobile-banner",
+			"command": "starter ad-mobile-banner --sample",
+			"src": "/assets-examples/starters/ad-mobile-banner.png",
+			"width": 320,
+			"height": 50
+		},
+		{
+			"id": "ad-skyscraper",
+			"command": "starter ad-skyscraper --sample",
+			"src": "/assets-examples/starters/ad-skyscraper.png",
+			"width": 160,
+			"height": 600
+		},
+		{
+			"id": "ad-billboard",
+			"command": "starter ad-billboard --sample",
+			"src": "/assets-examples/starters/ad-billboard.png",
+			"width": 970,
+			"height": 250
+		},
+		{
+			"id": "meeting-background",
+			"command": "starter meeting-background --sample",
+			"src": "/assets-examples/starters/meeting-background.png",
+			"width": 1920,
+			"height": 1080
+		},
+		{
+			"id": "desktop-wallpaper",
+			"command": "starter desktop-wallpaper --sample",
+			"src": "/assets-examples/starters/desktop-wallpaper.png",
+			"width": 2880,
+			"height": 1800
+		},
+		{
+			"id": "phone-wallpaper",
+			"command": "starter phone-wallpaper --sample",
+			"src": "/assets-examples/starters/phone-wallpaper.png",
+			"width": 1170,
+			"height": 2532
+		}
+	],
+	"icons": [
+		{
+			"id": "icon-512.png",
+			"command": "icons",
+			"src": "/assets-examples/icons/icon-512.png",
+			"width": 512,
+			"height": 512
+		},
+		{
+			"id": "icon-maskable-512.png",
+			"command": "icons",
+			"src": "/assets-examples/icons/icon-maskable-512.png",
+			"width": 512,
+			"height": 512
+		},
+		{
+			"id": "apple-touch-icon.png",
+			"command": "icons",
+			"src": "/assets-examples/icons/apple-touch-icon.png",
+			"width": 512,
+			"height": 512
+		},
+		{
+			"id": "favicon-32.png",
+			"command": "icons",
+			"src": "/assets-examples/icons/favicon-32.png",
+			"width": 512,
+			"height": 512
+		}
+	],
 	"refused": {
 		"command": "design revise banner \"make it purple with comic sans\"",
-		"text": "Nothing was changed.\n\"make it purple with comic sans\": Type comes from the brand: its faces, weights and case are fixed."
+		"text": "Nothing was changed.\n\"make it purple with comic sans\": Colors outside the brand palette are refused. The palette: #F2F2F0, #1A1A1A, #626261, #FF3616, #929291, #0F0F0F, in the themes light, night, black."
 	},
 	"loopVideo": "/assets-examples/globe-landscape-night.mp4"
 }

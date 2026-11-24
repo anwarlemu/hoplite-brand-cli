@@ -113,7 +113,7 @@ describe('deck, merch, video', () => {
 	});
 
 	it('draws video frames as a pure function of time, and loops meet their first frame', () => {
-		for (const t of videoTemplates()) expect(sha(videoStill({ template: t, size: 'square' }, 1).png)).toBe(sha(videoStill({ template: t, size: 'square' }, 1).png));
+		for (const t of videoTemplates()) expect(sha(videoStill({ template: t, size: 'square', set: t === 'partner' ? { 'partner-name': 'Acme' } : {} }, 1).png)).toBe(sha(videoStill({ template: t, size: 'square', set: t === 'partner' ? { 'partner-name': 'Acme' } : {} }, 1).png));
 		// The last frame wraps to the first: the same picture, up to antialiasing.
 		const px = (t: number) => {
 			const s = surface(540, 540);
