@@ -124,13 +124,14 @@ export function videoStill(o: VideoOptions, time: number): { png: Buffer; width:
 export type Encoded = { path: string; format: string };
 
 /** Pipes raw RGBA frames into one ffmpeg run that writes each asked format. */
-export async function encode(frames: Iterable<Buffer>, o: { width: number; height: number; fps: number; outputs: { path: string; format: 'mp4' | 'webm' }[] }): Promise<Encoded[]> {
+export async function encode(frames: Iterable<Buffer>, o: { width: number; height: number; fps: number; outputs: { path: string; format: 'mp4' | 'webm' | 'gif' }[]; alpha?: boolean }): Promise<Encoded[]> {
 	for (const out of o.outputs) mkdirSync(dirname(out.path), { recursive: true });
 	const args = ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${o.width}x${o.height}`, '-r', String(o.fps), '-i', '-'];
 	for (const out of o.outputs) {
 		args.push('-map_metadata', '-1', '-fflags', '+bitexact', '-flags:v', '+bitexact');
-		if (out.format === 'mp4') args.push('-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-threads', '1', '-movflags', '+faststart', out.path);
-		else args.push('-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-pix_fmt', 'yuv420p', '-row-mt', '0', '-threads', '1', out.path);
+		if (out.format === 'gif') args.push('-vf', `fps=${Math.min(o.fps, 15)},scale=${Math.min(o.width, 800)}:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer`, '-loop', '0', out.path);
+		else if (out.format === 'mp4') args.push('-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', '-threads', '1', '-movflags', '+faststart', out.path);
+		else args.push('-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '30', '-pix_fmt', o.alpha ? 'yuva420p' : 'yuv420p', ...(o.alpha ? ['-auto-alt-ref', '0'] : []), '-row-mt', '0', '-threads', '1', out.path);
 	}
 	const ff = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] });
 	let err = '';
