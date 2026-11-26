@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "name": "error-page",
+  "useFor": "Use as the app's error route.",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "ErrorPage"
+  ],
+  "client": false,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/error-page",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/error-page.md",
+  "examples": [
+    {
+      "path": "examples/error-page.tsx",
+      "content": "import { ErrorPage } from \"@/components/blocks/error-page\";\n\nexport function Preview() {\n  return <ErrorPage />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "error-page"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/error-page/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Error page",
+  "description": "The 500 template with the mono code, a display line and lead, a key to try again and one home, and a branch drawing ending at the failed step.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "footer",
+    "site-header",
+    "brand-marks",
+    "button",
+    "typography",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/error-page.tsx",
+      "content": "import * as React from \"react\";\n\nimport { Footer } from \"@/components/blocks/footer\";\nimport { SiteHeader } from \"@/components/blocks/site-header\";\nimport { NodeTree } from \"@/components/site/brand-marks\";\nimport { Button } from \"@/components/ui/button\";\nimport { TypographyDisplay, TypographyLead } from \"@/components/ui/typography\";\nimport { cn } from \"@/lib/utils\";\n\n// The 500 page, the 404's sibling: the mono code, a display line and a lead, a key to try again and one home, and a\n// branch drawing whose last leaf is the failed step, inside corner ticks.\nfunction ErrorPage({\n  code = \"Error 500\",\n  title = \"Something broke on our side.\",\n  lead = \"The request did not finish. Try again in a moment; if it keeps happening, the status page says why.\",\n  onRetry,\n  className,\n}: {\n  code?: string;\n  title?: string;\n  lead?: string;\n  onRetry?: () => void;\n  className?: string;\n}) {\n  return (\n    <div data-slot=\"error-page\" className={cn(\"bg-surface text-fg\", className)}>\n      <SiteHeader />\n      <main className=\"mx-auto w-full max-w-320 py-20 sm:py-32\">\n        <div className=\"ds-corners grid gap-12 p-8 sm:p-16 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-center\">\n          <div className=\"grid gap-6\">\n            <p className=\"ds-label m-0\">{code}</p>\n            <TypographyDisplay>{title}</TypographyDisplay>\n            <TypographyLead>{lead}</TypographyLead>\n            <div className=\"mt-4 flex flex-wrap gap-3\">\n              <Button onClick={onRetry}>Try again</Button>\n              <Button variant=\"outline\" render={<a href=\"/\" />}>\n                Back home\n              </Button>\n            </div>\n          </div>\n          <NodeTree root=\"Request\" rootNote=\"POST /run\" leaves={[{ title: \"Queue\", note: \"ok\" }, { title: \"Sandbox\", note: \"ok\" }, { title: \"Server\", note: \"500\", active: true }]} />\n        </div>\n      </main>\n      <Footer />\n    </div>\n  );\n}\n\nexport { ErrorPage };\n"
+    }
+  ]
+}

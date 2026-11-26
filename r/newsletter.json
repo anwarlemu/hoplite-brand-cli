@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "name": "newsletter",
+  "useFor": "Use once, before the footer or after the closing call to action.",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "Newsletter"
+  ],
+  "client": true,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/newsletter",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/newsletter.md",
+  "examples": [
+    {
+      "path": "examples/newsletter.tsx",
+      "content": "import { Newsletter } from \"@/components/blocks/newsletter\";\n\nexport function Preview() {\n  return <Newsletter />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "newsletter"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/newsletter/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Newsletter",
+  "description": "The newsletter band inside corner ticks with the heading and lead, the square email field and the ink hexagon.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "button",
+    "field",
+    "input",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/newsletter.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\nimport { Button } from \"@/components/ui/button\";\nimport { Field, FieldDescription, FieldLabel } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\nimport { cn } from \"@/lib/utils\";\n\n// The newsletter band: a Chakra Petch heading and a light lead at the left, the square email field and the ink hexagon\n// at the right, inside corner ticks. The form only calls `onSubmit`; wire it to your own list.\nfunction Newsletter({\n  title = \"Notes from the workstation.\",\n  lead = \"What shipped and what we learned, once a month.\",\n  action = \"Subscribe\",\n  note,\n  onSubmit,\n  className,\n}: {\n  title?: React.ReactNode;\n  lead?: React.ReactNode;\n  action?: string;\n  note?: React.ReactNode;\n  onSubmit?: (data: FormData) => void;\n  className?: string;\n}) {\n  return (\n    <section data-slot=\"newsletter\" className={cn(\"w-full py-20 sm:py-32\", className)}>\n      <div className=\"ds-corners mx-auto grid w-full max-w-320 gap-8 p-8 sm:p-16 lg:grid-cols-2 lg:items-end\">\n        <div className=\"grid gap-4\">\n          <h2 className=\"m-0 font-display text-h2 font-light text-fg\">{title}</h2>\n          {lead ? <p className=\"m-0 text-body-lg font-light text-fg-secondary\">{lead}</p> : null}\n        </div>\n        <form\n          className=\"grid gap-3\"\n          onSubmit={(e) => {\n            e.preventDefault();\n            onSubmit?.(new FormData(e.currentTarget));\n          }}\n        >\n          <Field>\n            <FieldLabel>Email</FieldLabel>\n            <div className=\"flex flex-wrap gap-3\">\n              <Input name=\"email\" type=\"email\" autoComplete=\"email\" required className=\"min-w-0 flex-1\" />\n              <Button type=\"submit\">{action}</Button>\n            </div>\n            {note ? <FieldDescription>{note}</FieldDescription> : null}\n          </Field>\n        </form>\n      </div>\n    </section>\n  );\n}\n\nexport { Newsletter };\n"
+    }
+  ]
+}

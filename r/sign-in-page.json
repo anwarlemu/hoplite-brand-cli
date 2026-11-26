@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "name": "sign-in-page",
+  "useFor": "Use for the sign-in route; wire onSubmit to your auth.",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "SignInPage"
+  ],
+  "client": true,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/sign-in-page",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/sign-in-page.md",
+  "examples": [
+    {
+      "path": "examples/sign-in-page.tsx",
+      "content": "import { SignInPage } from \"@/components/blocks/sign-in-page\";\n\nexport function Preview() {\n  return <SignInPage />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "sign-in-page"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/sign-in-page/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Sign in page",
+  "description": "Sign in, with the lockup over a square panel holding a provider key, the dashed separator, email and password and the ink hexagon.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "brand-marks",
+    "button",
+    "card",
+    "field",
+    "input",
+    "typography",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/sign-in-page.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\nimport { Lockup } from \"@/components/site/brand-marks\";\nimport { Button } from \"@/components/ui/button\";\nimport { Card } from \"@/components/ui/card\";\nimport { Field, FieldGroup, FieldLabel, FieldSeparator } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\nimport { TypographyH2, TypographyMuted } from \"@/components/ui/typography\";\nimport { cn } from \"@/lib/utils\";\n\n// Sign in: the lockup over a square panel with the heading, a provider key, the dashed separator, email and password\n// fields and the ink hexagon; a quiet line under it to create an account. The form only calls `onSubmit`.\nfunction SignInPage({\n  title = \"Sign in to your workstation\",\n  provider = \"Continue with GitHub\",\n  onProvider,\n  onSubmit,\n  signUpHref = \"#sign-up\",\n  className,\n}: {\n  title?: string;\n  provider?: string | null;\n  onProvider?: () => void;\n  onSubmit?: (data: FormData) => void;\n  signUpHref?: string;\n  className?: string;\n}) {\n  return (\n    <main data-slot=\"sign-in-page\" className={cn(\"grid min-h-svh place-items-center bg-surface px-6 py-16 text-fg\", className)}>\n      <div className=\"grid w-full max-w-100 gap-8\">\n        <Lockup className=\"h-6 w-auto\" />\n        <Card className=\"grid gap-6 sm:p-10\">\n          <TypographyH2 className=\"text-h4\">{title}</TypographyH2>\n          {provider ? (\n            <>\n              <Button variant=\"outline\" onClick={onProvider}>\n                {provider}\n              </Button>\n              <FieldSeparator>or</FieldSeparator>\n            </>\n          ) : null}\n          <form\n            className=\"grid gap-6\"\n            onSubmit={(e) => {\n              e.preventDefault();\n              onSubmit?.(new FormData(e.currentTarget));\n            }}\n          >\n            <FieldGroup>\n              <Field>\n                <FieldLabel>Email</FieldLabel>\n                <Input name=\"email\" type=\"email\" autoComplete=\"email\" required />\n              </Field>\n              <Field>\n                <FieldLabel>Password</FieldLabel>\n                <Input name=\"password\" type=\"password\" autoComplete=\"current-password\" required />\n              </Field>\n            </FieldGroup>\n            <Button type=\"submit\">Sign in</Button>\n          </form>\n        </Card>\n        <TypographyMuted>\n          New here?{\" \"}\n          <a href={signUpHref} className=\"text-fg underline-offset-4 transition-colors duration-base ease-out hover:text-fg-secondary motion-reduce:transition-none\">\n            Create an account\n          </a>\n        </TypographyMuted>\n      </div>\n    </main>\n  );\n}\n\nexport { SignInPage };\n"
+    }
+  ]
+}

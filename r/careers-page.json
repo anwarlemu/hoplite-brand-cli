@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "name": "careers-page",
+  "useFor": "Use for the careers route; roles come through props.",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "Role",
+    "CareersPage"
+  ],
+  "client": false,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/careers-page",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/careers-page.md",
+  "examples": [
+    {
+      "path": "examples/careers-page.tsx",
+      "content": "import { CareersPage } from \"@/components/blocks/careers-page\";\n\nexport function Preview() {\n  return <CareersPage />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "careers-page"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/careers-page/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Careers page",
+  "description": "Careers, with the display heading and lead and the open roles as ruled rows with mono labels.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "footer",
+    "site-header",
+    "typography",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/careers-page.tsx",
+      "content": "import * as React from \"react\";\n\nimport { Footer } from \"@/components/blocks/footer\";\nimport { SiteHeader } from \"@/components/blocks/site-header\";\nimport { TypographyDisplay, TypographyLead } from \"@/components/ui/typography\";\nimport { cn } from \"@/lib/utils\";\n\nexport type Role = { title: string; team: string; location: string; href: string };\n\nconst ROLES: Role[] = [\n  { title: \"Product engineer\", team: \"Workstation\", location: \"Remote\", href: \"#product-engineer\" },\n  { title: \"Infrastructure engineer\", team: \"Sandboxes\", location: \"Remote\", href: \"#infrastructure-engineer\" },\n  { title: \"Designer\", team: \"Brand and product\", location: \"Remote\", href: \"#designer\" },\n];\n\n// Careers: the display heading and a lead, then the open roles as ruled rows (the title in graphite turning ink under\n// the pointer, the team and place as mono labels), as the site sets its lists.\nfunction CareersPage({ title = \"Build the workstation with us.\", lead = \"A small team making software you would happily sit in front of all day.\", roles = ROLES, className }: { title?: string; lead?: string; roles?: Role[]; className?: string }) {\n  return (\n    <div data-slot=\"careers-page\" className={cn(\"bg-surface text-fg\", className)}>\n      <SiteHeader />\n      <main className=\"mx-auto grid w-full max-w-320 gap-12 py-20 sm:py-32\">\n        <div className=\"grid max-w-180 gap-6\">\n          <TypographyDisplay>{title}</TypographyDisplay>\n          <TypographyLead>{lead}</TypographyLead>\n        </div>\n        <ul className=\"m-0 grid list-none p-0\">\n          {roles.map((r) => (\n            <li key={r.href} className=\"ds-rule-x\">\n              <a href={r.href} className=\"grid gap-2 py-6 text-fg-secondary transition-colors duration-base ease-out hover:text-fg motion-reduce:transition-none sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] sm:items-center\">\n                <span className=\"font-display text-h5 font-light\">{r.title}</span>\n                <span className=\"ds-label\">{r.team}</span>\n                <span className=\"ds-label\">{r.location}</span>\n              </a>\n            </li>\n          ))}\n        </ul>\n      </main>\n      <Footer />\n    </div>\n  );\n}\n\nexport { CareersPage };\n"
+    }
+  ]
+}

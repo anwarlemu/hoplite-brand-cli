@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "name": "settings-page",
+  "useFor": "Use for account or workspace settings.",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "SettingToggle",
+    "SettingsPage"
+  ],
+  "client": true,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/settings-page",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/settings-page.md",
+  "examples": [
+    {
+      "path": "examples/settings-page.tsx",
+      "content": "import { SettingsPage } from \"@/components/blocks/settings-page\";\n\nexport function Preview() {\n  return <SettingsPage />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "settings-page"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/settings-page/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Settings page",
+  "description": "Settings, with a fieldset for the workspace, switches in ruled rows and the ink hexagon to save.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "button",
+    "field",
+    "input",
+    "switch",
+    "typography",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/settings-page.tsx",
+      "content": "\"use client\";\n\nimport * as React from \"react\";\n\nimport { Button } from \"@/components/ui/button\";\nimport { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel, FieldSet, FieldLegend } from \"@/components/ui/field\";\nimport { Input } from \"@/components/ui/input\";\nimport { Switch } from \"@/components/ui/switch\";\nimport { TypographyH1, TypographyMuted } from \"@/components/ui/typography\";\nimport { cn } from \"@/lib/utils\";\n\nexport type SettingToggle = { name: string; label: string; description?: string; defaultChecked?: boolean };\n\nconst TOGGLES: SettingToggle[] = [\n  { name: \"review\", label: \"Ask before merging\", description: \"Agents open pull requests and wait for you.\", defaultChecked: true },\n  { name: \"digest\", label: \"Daily digest\", description: \"One email with what every agent did.\" },\n];\n\n// Settings: a heading and a quiet line, the workspace fields in a fieldset, then switches in ruled rows (the switch\n// track turns orange when on, as the product's does), and the ink hexagon to save. The form only calls `onSubmit`.\nfunction SettingsPage({ toggles = TOGGLES, onSubmit, className }: { toggles?: SettingToggle[]; onSubmit?: (data: FormData) => void; className?: string }) {\n  return (\n    <main data-slot=\"settings-page\" className={cn(\"mx-auto grid w-full max-w-200 gap-10 bg-surface px-6 py-16 text-fg\", className)}>\n      <div className=\"grid gap-2\">\n        <TypographyH1 className=\"text-h2\">Settings</TypographyH1>\n        <TypographyMuted>Your workspace and how agents behave in it.</TypographyMuted>\n      </div>\n      <form\n        className=\"grid gap-10\"\n        onSubmit={(e) => {\n          e.preventDefault();\n          onSubmit?.(new FormData(e.currentTarget));\n        }}\n      >\n        <FieldSet>\n          <FieldLegend>Workspace</FieldLegend>\n          <FieldGroup>\n            <Field>\n              <FieldLabel>Name</FieldLabel>\n              <Input name=\"workspace\" defaultValue=\"Acme\" />\n            </Field>\n          </FieldGroup>\n        </FieldSet>\n        <FieldSet>\n          <FieldLegend>Agents</FieldLegend>\n          <FieldGroup>\n            {toggles.map((t) => (\n              <Field key={t.name} orientation=\"horizontal\" className=\"ds-rule-x justify-between pb-4\">\n                <FieldContent>\n                  <FieldLabel>{t.label}</FieldLabel>\n                  {t.description ? <FieldDescription>{t.description}</FieldDescription> : null}\n                </FieldContent>\n                <Switch name={t.name} defaultChecked={t.defaultChecked} />\n              </Field>\n            ))}\n          </FieldGroup>\n        </FieldSet>\n        <Button type=\"submit\" className=\"w-fit\">\n          Save changes\n        </Button>\n      </form>\n    </main>\n  );\n}\n\nexport { SettingsPage };\n"
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "name": "stats",
+  "useFor": "Use for proof points (figures from your own data).",
+  "constraints": [
+    "Copy from real people or third parties",
+    "Values outside the brand tokens"
+  ],
+  "documentation": "Every part takes its copy through props.",
+  "source": "Built from the Hoplite website's frames, rules, keys and type; the site has no such page of its own, so it extends those patterns",
+  "exports": [
+    "Stat",
+    "Stats"
+  ],
+  "client": false,
+  "docsUrl": "https://hoplite-ds.vercel.app/components/stats",
+  "markdownUrl": "https://hoplite-ds.vercel.app/r/stats.md",
+  "examples": [
+    {
+      "path": "examples/stats.tsx",
+      "content": "import { Stats } from \"@/components/blocks/stats\";\n\nexport function Preview() {\n  return <Stats />;\n}\n",
+      "exports": [
+        "Preview"
+      ],
+      "requires": [
+        "stats"
+      ],
+      "packages": [],
+      "previews": [
+        {
+          "name": "Preview",
+          "url": "https://hoplite-ds.vercel.app/preview/stats/Preview"
+        }
+      ]
+    }
+  ],
+  "type": "block",
+  "title": "Stats",
+  "description": "A row of figures, each a light number over a mono label on dashed rules; the first carries the orange node.",
+  "surface": "site",
+  "kinds": [],
+  "requires": [
+    "theme",
+    "brand-marks",
+    "utils"
+  ],
+  "packages": [],
+  "files": [
+    {
+      "path": "components/blocks/stats.tsx",
+      "content": "import * as React from \"react\";\n\nimport { HexNode } from \"@/components/site/brand-marks\";\nimport { cn } from \"@/lib/utils\";\n\nexport type Stat = { value: string; label: string };\n\nconst STATS: Stat[] = [\n  { value: \"3x\", label: \"More pull requests reviewed\" },\n  { value: \"42%\", label: \"Less time on setup\" },\n  { value: \"24/7\", label: \"Agents at work\" },\n];\n\n// A row of figures: each a light Chakra Petch number over a mono label, separated by dashed rules, with the orange\n// node on the first as the site marks the one that matters.\nfunction Stats({ title, stats = STATS, className }: { title?: React.ReactNode; stats?: Stat[]; className?: string }) {\n  return (\n    <section data-slot=\"stats\" className={cn(\"w-full py-20 sm:py-32\", className)}>\n      <div className=\"mx-auto grid w-full max-w-320 gap-10\">\n        {title ? <h2 className=\"m-0 font-display text-h2 font-light text-fg\">{title}</h2> : null}\n        <dl className=\"m-0 grid gap-8 sm:grid-cols-3\">\n          {stats.map((s, i) => (\n            <div key={s.label} className=\"ds-rule-x grid content-start gap-3 pt-6\">\n              <dt className=\"order-2 ds-label\">{s.label}</dt>\n              <dd className=\"order-1 m-0 flex items-center gap-3 font-display text-display leading-none font-light text-fg\">\n                {s.value}\n                {i === 0 ? <HexNode active aria-hidden className=\"size-4\" /> : null}\n              </dd>\n            </div>\n          ))}\n        </dl>\n      </div>\n    </section>\n  );\n}\n\nexport { Stats };\n"
+    }
+  ]
+}
